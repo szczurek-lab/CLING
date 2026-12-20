@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/szczurek-lab/CLING/actions/workflows/ci.yml/badge.svg)](https://github.com/szczurek-lab/CLING/actions/workflows/ci.yml)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22072726.svg)](https://doi.org/10.5281/zenodo.22072726)
 
 **Cross-view Latent Integration via Nonparametric Gamma Shrinkage** is a Bayesian factor model for multi-view data. It learns shared sample scores, view-specific loadings and the number of active factors. It supports missing entries and does not require outcome labels.
 
