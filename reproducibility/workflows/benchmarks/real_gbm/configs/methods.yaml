@@ -1,0 +1,80 @@
+
+n_seeds: 25          # uniform across all methods; MOFA/MuVI stochastic + seeded-PCA spread; PCA ~deterministic
+
+posthoc_prune_threshold: 0.01
+
+methods:
+
+  cling:
+    enabled: true
+    role: main
+    env: cling
+    K_max: 30
+    hparams:
+      variant: cling          # canonical CLING: factor-specific phi^m_{d,k}
+      convergence_mode: stability
+      max_iter: 48000         # safety cap, never evidence of convergence
+      prune_threshold: null   # select only after fitting
+      scale_views: false
+      init_mode: pca          # seed-dependent (random_state = seed)
+      center: true
+      priors:
+        shrinkage:            # Gamma(3, 2.5) -- tier anchor
+          a1: 3.0
+          b1: 2.5
+          a2: 3.0
+          b2: 2.5
+        precision:            # alpha | phi ~ Gamma(0.1, 0.1 * phi)
+          a_alpha: 0.1
+          b_alpha: 0.1
+
+  mofa:
+    enabled: true
+    role: baseline
+    env: cling
+    K_max: 30
+    hparams:
+      dropR2: null            # disables mofapy2 in-fit factor dropping (uniform post-hoc 0.01 instead)
+      startDrop: 1            # no-op when dropR2 is null
+      freqDrop: 1             # no-op when dropR2 is null
+      convergence_mode: slow
+      iter: 4000
+      ard_weights: true
+      spikeslab_weights: true
+      ard_factors: false
+      spikeslab_factors: false
+
+  muvi:
+    enabled: true
+    role: baseline
+    env: cling-muvi
+    K_max: 30
+    hparams:
+      prior_masks: null
+      normalize: true
+      device: cpu
+      prune_threshold: null   # no in-fit cut; uniform post-hoc 0.01 instead
+
+  pca:
+    enabled: true
+    role: baseline
+    env: cling
+    K_max: 30
+    hparams:
+      prune_threshold: null   # keep all 30 components; uniform post-hoc 0.01 instead
+
+  sofa:
+    enabled: true
+    role: baseline
+    env: cling-sofa
+    K_max: 30
+    hparams:
+      guide: gcimp            # the known covariate SOFA is GIVEN (semi-supervised)
+      guide_positive: G-CIMP  # positive class for the Bernoulli guide
+      n_guided: 1             # steer factor 1 with the guide; the rest unguided
+      scaling_factor: 0.1     # SOFA's guide-weight default (too high overfits the label)
+      device: cpu
+      n_steps:                # two-stage LR schedule (SOFA tutorial recipe)
+        - [6000, 0.01]
+        - [3000, 0.005]
+      prune_threshold: null   # no in-fit cut; uniform post-hoc 0.01 applied in-runner

@@ -1,23 +1,20 @@
-"""Numerical helpers shared across nodes."""
+"""Numerical helpers shared across variational nodes."""
 
 from __future__ import annotations
 
 import numpy as np
 
-#: Strictly positive floor used in :func:`log_eps` and to clip Gamma rates,
-#: preventing ``log(0)`` and division by zero in moment computations.
 EPS = 1e-10
+R2_EPS = 1e-12
 
-#: Floor for the shape parameter ``a`` of a Gamma variational factor when
-#: computing ``E[1/x] = b / (a - 1)`` (the inverse moment exists only for
-#: ``a > 1``). Posterior shapes ``a = a_prior + 0.5 * D_m`` sit comfortably
-#: above 1; the floor only guards the first pass before the data-driven update.
+# Kept for compatibility with callers importing the former shape floor.
 MIN_GAMMA_SHAPE = 1.0001
 
-#: Stabilising offset for variance-explained denominators. A feature whose
-#: total sum-of-squares is at or below this is treated as having no variance to
-#: explain, so its per-factor R^2 is zero rather than NaN.
-R2_EPS = 1e-12
+
+def gamma_inverse_moment(shape: np.ndarray, rate: np.ndarray) -> np.ndarray:
+    """Return E[1/X] for Gamma(shape, rate), infinite for shape <= 1."""
+    result = np.full_like(rate, np.inf, dtype=float)
+    return np.divide(rate, shape - 1.0, out=result, where=shape > 1.0)
 
 
 def log_eps(x, eps: float = EPS):
@@ -30,4 +27,4 @@ def clip_positive(x, eps: float = EPS):
     return np.maximum(x, eps)
 
 
-__all__ = ["EPS", "MIN_GAMMA_SHAPE", "R2_EPS", "log_eps", "clip_positive"]
+__all__ = ["EPS", "MIN_GAMMA_SHAPE", "R2_EPS", "gamma_inverse_moment", "log_eps", "clip_positive"]

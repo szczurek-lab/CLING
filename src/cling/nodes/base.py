@@ -10,9 +10,12 @@ import numpy as np
 class VariationalNode(ABC):
     """Minimal contract for a node in the variational model.
 
-    Each node owns its variational parameters and exposes ``update`` (a CAVI
-    step), ``elbo`` (its contribution to the ELBO), and ``prune`` (restrict to
-    a subset of factor columns).
+    Each node owns its variational parameters and exposes:
+
+    * ``update``: a CAVI step that recomputes the variational parameters
+      given the current moments of its neighbouring nodes.
+    * ``elbo``: the contribution of this node to the evidence lower bound.
+    * ``prune``: restricts the node to a subset of factor columns.
     """
 
     K: int

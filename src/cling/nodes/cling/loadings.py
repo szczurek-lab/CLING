@@ -11,11 +11,12 @@ from ..base import VariationalNode
 
 
 class Loadings(VariationalNode):
-    """q(W^m) = N(mu, diag(sigma2)) with prior
-    ``W^m_{d,k} ~ N(0, 1 / (alpha^m_{d,k} * gamma^m_k))``.
+    """q(W^m) = N(mu, diag(sigma2)).
 
-    Per-feature and column-wise ``alpha`` are both supported: the latter
-    exposes its moments broadcast to ``(D_m, K)`` so the update is identical.
+    The prior is ``W^m_{d,k} ~ N(0, 1 / (alpha^m_{d,k} * gamma^m_k))``.
+    Both the per-feature ``alpha`` and the column-wise ``alpha`` cases
+    are supported: the latter exposes its moments broadcast to shape
+    ``(D_m, K)`` so the update equations are identical.
     """
 
     def __init__(
@@ -43,9 +44,12 @@ class Loadings(VariationalNode):
         self.E_y_hat = np.zeros((self.N, Dm))
         self.E_y_hat_squared = np.zeros((self.N, Dm))
 
-        # Sweep-level cache ``mask * tau.E_tau_expanded()`` of shape (N, D_m),
-        # filled by the model before each W sweep; ``update`` fills it on the
-        # fly for direct callers (tests).
+        # Sweep-level cache populated by ``_CLINGModelBase._cache_sweep_arrays``
+        # before the K-column W sweep: shape (N, D_m), equal to
+        # ``self.observations.mask * self.tau.E_tau_expanded()``. If left
+        # ``None`` (e.g. when tests call ``Loadings.update`` directly),
+        # :meth:`update` populates it on the fly so the per-column path
+        # always reads valid data.
         self._mask_tau: Optional[np.ndarray] = None
 
     # --- moments ------------------------------------------------------
@@ -57,8 +61,16 @@ class Loadings(VariationalNode):
     def refresh_y_hat_moments(self) -> None:
         """Recompute ``E[Y_hat]`` and ``E[Y_hat^2]`` where ``Y_hat = W Z^T``.
 
-        Under mean field ``Var(Y_hat_{n,d}) = sum_k E[W^2] E[Z^2] -
-        E[W]^2 E[Z]^2``; computed once per sweep (no clean rank-1 form).
+        Called once per CAVI sweep at the model level, just before
+        ``tau`` is updated. The second-moment formula has no clean
+        rank-1 form (it involves variances of the latent posterior),
+        so we recompute it once per iteration rather than per-column.
+        Cost: one ``(D_m, K) @ (K, N)`` matmul plus two element-wise
+        matmuls of similar shape.
+
+        Under mean field,
+        ``Var(Y_hat_{n,d}) = sum_k E[W_{d,k}^2] E[Z_{n,k}^2]
+                            - E[W_{d,k}]^2 E[Z_{n,k}]^2``.
         """
         Z = self.factors.E_z
         Z_sq = self.factors.E_z_squared
@@ -83,9 +95,17 @@ class Loadings(VariationalNode):
 
     # --- updates ------------------------------------------------------
     def update_k(self, k: int) -> None:
-        """Coordinate-ascent update for column ``k`` of ``W^m``, reading the
-        cached residual and the sweep-level ``_mask_tau`` (constant across the
-        K columns of one sweep), then applying a rank-1 delta to the residual.
+        """Coordinate-ascent update for column ``k`` of ``W^m``.
+
+        Reads ``self._mask_tau`` (shape ``(N, D_m)``) set by
+        ``_CLINGModelBase._cache_sweep_arrays`` before the W sweep; the
+        cache is constant across the K column updates within one sweep
+        because τ is updated only after the entire W sweep finishes.
+
+        With ``G = 1`` the cache is ``mask * E_tau[0, :][None, :]``,
+        constant across the sample axis, and the update reduces to the
+        pre-grouping ``mask * E_tau[d]`` form modulo floating-point
+        reordering.
         """
         E_alpha_k = self.alpha.E_alpha_full()[:, k]
         E_gamma_k = self.delta.E_gamma[k]
@@ -95,30 +115,42 @@ class Loadings(VariationalNode):
         R_m = self.observations.residual_mean
         w_old_k = self.E_w[:, k].copy()
 
+        # Read or recompute mask_tau cache.
         if self._mask_tau is not None:
             mask_tau = self._mask_tau
         else:
+            # Fallback for tests that call ``loadings.update_k`` without
+            # first populating the sweep cache.
             mask_tau = mask * self.tau.E_tau_expanded()
 
-        partial_masked = R_m + mask * np.outer(Zk, w_old_k)
-
         E_z2_k = self.factors.E_z_squared[:, k]
-        data_prec = (mask_tau * E_z2_k[:, None]).sum(axis=0)         # (D_m,)
+        data_prec = E_z2_k @ mask_tau
         prior_prec = E_alpha_k * E_gamma_k                            # (D_m,)
         full_prec = np.maximum(data_prec + prior_prec, EPS)           # (D_m,)
 
-        numerator = Zk @ (mask_tau * partial_masked)                  # (D_m,)
+        # Mean numerator: sum_n mask[n, d] * τ^{g(n), m}_d * Z_{n, k}
+        #                       * (Y - sum_{j != k} Z W^T)[n, d].
+        numerator = np.einsum("n,nd,nd->d", Zk, mask_tau, R_m)
+        numerator += w_old_k * ((Zk * Zk) @ mask_tau)
 
         w_new_k = numerator / full_prec
         self.vi_mu[:, k] = w_new_k
         self.vi_var[:, k] = np.maximum(1.0 / full_prec, EPS)
-        self._refresh_moments()
+        self.E_w_squared[:, k] = self.vi_var[:, k] + w_new_k ** 2
 
+        # Rank-1 update of the residual cache.
         dw = w_old_k - w_new_k
         self.observations.apply_rank1_delta(Zk, dw)
 
     def update(self) -> None:
-        """Sweep every column once (used by tests and ad-hoc scripts)."""
+        """Sweep every column once.
+
+        Used by tests and ad-hoc scripts. Populates the sweep cache from
+        the currently-wired neighbours so the per-column path finds
+        valid data. The inference loop instead calls :meth:`update_k`
+        after ``_CLINGModelBase._cache_sweep_arrays`` has filled the
+        cache at the model level.
+        """
         self._mask_tau = self.observations.mask * self.tau.E_tau_expanded()
         for k in range(self.K):
             self.update_k(k)

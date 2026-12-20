@@ -1,0 +1,64 @@
+{
+  "panels": [
+    {
+      "cells": 1518,
+      "coords_sha256": "f026665e78e40b8a38985a93624610a32094bf8d1588177d8ac0cc9e47472e10",
+      "input_sha256": "0210766483b9a7463534d2c2419db32bd4f5173ecbbc4394f03d8732d006bcdd",
+      "name": "CLING",
+      "rank": 10
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "a4b7a3c6786c0c8070247be41bedcbff79c22c830517e395d576e66fc984e44d",
+      "input_sha256": "958d345566c9dfd20b45e2ff090a6a55a43ee5dbafb3ce224948030f3b6c1f1a",
+      "name": "MOFA",
+      "rank": 23
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "231d7445dff0f74be938e4a2ddf8e758689b67a6ef2348a76697f4712362a2b2",
+      "input_sha256": "56d0cbbeaf9db861e5f6e112aa1a487359811cc506f77892ea7b9c854d72f613",
+      "name": "MuVI",
+      "rank": 30
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "2e71080fc4203e288e5dcdaa566578d79c157f8fe39c73e5b83f59f9f6392337",
+      "input_sha256": "512048701fa22fa95e01a6d488826d1a4f0620ccf2d4baaa89cd2da05c895a2c",
+      "name": "PCA",
+      "rank": 20
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "f9917deb1b648346adf71cf31ee48392a264e33b21de4a2520b02ba23bf457b1",
+      "input_sha256": "b704ba5c54b2e14fbf734074519542b10985f386b5112296e8405541b4d1a1c8",
+      "name": "MOJITOO",
+      "rank": 24
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "2144d534f49f7c119cfb9876f05d7e000ac5738fb244a401102369ecaf2d1d9e",
+      "input_sha256": "fa9d2ce133566bc827e099b59e615a21a40f9d062b2823af9c4bd9d52d747c1f",
+      "name": "Multigrate (K=16)",
+      "rank": 16
+    },
+    {
+      "cells": 1518,
+      "coords_sha256": "2d0068f167005274c53c61e3f8e2a12d42798c7b774c61d85bd7bf05a3316fe0",
+      "input_sha256": "0dad828d50eca4389d3eb3ec8f2b9ddbc3267541970c14e554c36361bb390eec",
+      "name": "Multigrate (K=10)",
+      "rank": 10
+    }
+  ],
+  "sample_order_sha256": "4a74c77890dcf359833c4c3fc29fa73fdbe318c8de3f9f2f295bdbda4c6f13dc",
+  "seed": 0,
+  "umap": {
+    "metric": "euclidean",
+    "min_dist": 0.1,
+    "n_components": 2,
+    "n_jobs": 1,
+    "n_neighbors": 15,
+    "random_state": 42
+  },
+  "version": "0.5.12"
+}

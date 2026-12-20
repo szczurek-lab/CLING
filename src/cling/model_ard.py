@@ -1,4 +1,4 @@
-"""CLING-ARD ablation: ARD-style column-wise precision with a shared MGP."""
+"""CLING-ARD ablation: ARD-style column-wise local precision with a shared MGP."""
 
 from __future__ import annotations
 
@@ -51,11 +51,9 @@ class CLINGModelARD(_CLINGModelBase):
         self.delta.set_neighbours(self.loadings, self.alpha)
 
     def update_step(self) -> None:
+        # See CLINGModel.update_step for the sweep-order rationale.
         self._sweep_eta()
-        self._cache_sweep_arrays()
-        self._sweep_factors()
-        self._sweep_loadings()
-        self._refresh_y_hat_moments_all()
+        self._sweep_latents()
         self._sweep_tau()
         for m in range(self.M):
             self.alpha[m].update()

@@ -1,0 +1,1002 @@
+{
+  "B01": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_K",
+    "setting": "K = 5",
+    "parameter": "K",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sigma": 1.0,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "K": 5
+    }
+  },
+  "B02": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_K",
+    "setting": "K = 15",
+    "parameter": "K",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sigma": 1.0,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "K": 15
+    }
+  },
+  "B03": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_K",
+    "setting": "K = 20",
+    "parameter": "K",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sigma": 1.0,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "K": 20
+    }
+  },
+  "B04": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_K",
+    "setting": "K = 25",
+    "parameter": "K",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sigma": 1.0,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "K": 25
+    }
+  },
+  "B05": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_noise",
+    "setting": "Noise scale = 0.75",
+    "parameter": "sigma",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sigma": 0.75
+    }
+  },
+  "B06": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_noise",
+    "setting": "Noise scale = 1.25",
+    "parameter": "sigma",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sigma": 1.25
+    }
+  },
+  "B07": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_noise",
+    "setting": "Noise scale = 1.5",
+    "parameter": "sigma",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sigma": 1.5
+    }
+  },
+  "B08": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_noise",
+    "setting": "Noise scale = 2",
+    "parameter": "sigma",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sparsity": 0.75,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sigma": 2.0
+    }
+  },
+  "B09": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_sparsity",
+    "setting": "Sparsity = 0.65",
+    "parameter": "sparsity",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sigma": 1.0,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sparsity": 0.65
+    }
+  },
+  "B10": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_sparsity",
+    "setting": "Sparsity = 0.7",
+    "parameter": "sparsity",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sigma": 1.0,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sparsity": 0.7
+    }
+  },
+  "B11": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_sparsity",
+    "setting": "Sparsity = 0.8",
+    "parameter": "sparsity",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sigma": 1.0,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sparsity": 0.8
+    }
+  },
+  "B12": {
+    "family": "MOFA generator",
+    "sweep": "mofa_gen_sparsity",
+    "setting": "Sparsity = 0.85",
+    "parameter": "sparsity",
+    "simulator": "mofa_generative",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "K": 10,
+      "sigma": 1.0,
+      "view_activity_probability": 0.5,
+      "active_precision": 1.0,
+      "inactive_precision": 1000.0,
+      "center": true,
+      "sparsity": 0.85
+    }
+  },
+  "B13": {
+    "family": "Linear",
+    "sweep": "sweep_K",
+    "setting": "K = 5",
+    "parameter": "K",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "K": 5
+    }
+  },
+  "B14": {
+    "family": "Linear",
+    "sweep": "sweep_K",
+    "setting": "K = 15",
+    "parameter": "K",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "K": 15
+    }
+  },
+  "B15": {
+    "family": "Linear",
+    "sweep": "sweep_K",
+    "setting": "K = 20",
+    "parameter": "K",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "K": 20
+    }
+  },
+  "B16": {
+    "family": "Linear",
+    "sweep": "sweep_K",
+    "setting": "K = 25",
+    "parameter": "K",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "K": 25
+    }
+  },
+  "B17": {
+    "family": "Scaling",
+    "sweep": "sweep_N",
+    "setting": "N = 500",
+    "parameter": "N",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "N": 500
+    }
+  },
+  "B18": {
+    "family": "Scaling",
+    "sweep": "sweep_N",
+    "setting": "N = 1,000",
+    "parameter": "N",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "N": 1000
+    }
+  },
+  "B19": {
+    "family": "Scaling",
+    "sweep": "sweep_N",
+    "setting": "N = 2,000",
+    "parameter": "N",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "N": 2000
+    }
+  },
+  "B20": {
+    "family": "Scaling",
+    "sweep": "sweep_N",
+    "setting": "N = 4,000",
+    "parameter": "N",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "N": 4000
+    }
+  },
+  "B21": {
+    "family": "Linear",
+    "sweep": "sweep_noise",
+    "setting": "Noise SD = 0.5",
+    "parameter": "noise_std",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "noise_std": 0.5
+    }
+  },
+  "B22": {
+    "family": "Linear",
+    "sweep": "sweep_noise",
+    "setting": "Noise SD = 0.6",
+    "parameter": "noise_std",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "noise_std": 0.6
+    }
+  },
+  "B23": {
+    "family": "Linear",
+    "sweep": "sweep_noise",
+    "setting": "Noise SD = 1",
+    "parameter": "noise_std",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "noise_std": 1.0
+    }
+  },
+  "B24": {
+    "family": "Linear",
+    "sweep": "sweep_noise",
+    "setting": "Noise SD = 1.5",
+    "parameter": "noise_std",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "noise_std": 1.5
+    }
+  },
+  "B25": {
+    "family": "Linear",
+    "sweep": "sweep_sparsity",
+    "setting": "Sparsity = 0.5",
+    "parameter": "sparsity",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "sparsity": 0.5
+    }
+  },
+  "B26": {
+    "family": "Linear",
+    "sweep": "sweep_sparsity",
+    "setting": "Sparsity = 0.65",
+    "parameter": "sparsity",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "sparsity": 0.65
+    }
+  },
+  "B27": {
+    "family": "Linear",
+    "sweep": "sweep_sparsity",
+    "setting": "Sparsity = 0.7",
+    "parameter": "sparsity",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "sparsity": 0.7
+    }
+  },
+  "B28": {
+    "family": "Linear",
+    "sweep": "sweep_sparsity",
+    "setting": "Sparsity = 0.8",
+    "parameter": "sparsity",
+    "simulator": "linear_sparse",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "mcar_missing_frac": 0.0,
+      "mcar_whole_view_frac": 0.0,
+      "sparsity": 0.8
+    }
+  },
+  "B29": {
+    "family": "Robustness",
+    "sweep": "t2_1_heavytail",
+    "setting": "Student t, df = 10",
+    "parameter": "inv_nu",
+    "simulator": "heavy_tailed_t",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "inv_nu": 0.1
+    }
+  },
+  "B30": {
+    "family": "Robustness",
+    "sweep": "t2_1_heavytail",
+    "setting": "Student t, df = 5",
+    "parameter": "inv_nu",
+    "simulator": "heavy_tailed_t",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "inv_nu": 0.2
+    }
+  },
+  "B31": {
+    "family": "Robustness",
+    "sweep": "t2_1_heavytail",
+    "setting": "Student t, df = 3",
+    "parameter": "inv_nu",
+    "simulator": "heavy_tailed_t",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "inv_nu": 0.3333333
+    }
+  },
+  "B32": {
+    "family": "Robustness",
+    "sweep": "t2_1_heavytail",
+    "setting": "Cauchy (df = 1)",
+    "parameter": "inv_nu",
+    "simulator": "heavy_tailed_t",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "inv_nu": 1.0
+    }
+  },
+  "B33": {
+    "family": "Robustness",
+    "sweep": "t2_3_correlated",
+    "setting": "AR(1) correlation = 0.2",
+    "parameter": "rho",
+    "simulator": "correlated_factors",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "corr_structure": "ar1",
+      "rho": 0.2
+    }
+  },
+  "B34": {
+    "family": "Robustness",
+    "sweep": "t2_3_correlated",
+    "setting": "AR(1) correlation = 0.6",
+    "parameter": "rho",
+    "simulator": "correlated_factors",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "corr_structure": "ar1",
+      "rho": 0.6
+    }
+  },
+  "B35": {
+    "family": "Robustness",
+    "sweep": "t2_3_correlated",
+    "setting": "AR(1) correlation = 0.8",
+    "parameter": "rho",
+    "simulator": "correlated_factors",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "corr_structure": "ar1",
+      "rho": 0.8
+    }
+  },
+  "B36": {
+    "family": "Robustness",
+    "sweep": "t2_3_correlated",
+    "setting": "AR(1) correlation = 0.9",
+    "parameter": "rho",
+    "simulator": "correlated_factors",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "corr_structure": "ar1",
+      "rho": 0.9
+    }
+  },
+  "B37": {
+    "family": "Robustness",
+    "sweep": "t2_4_heteroscedastic_perfeature",
+    "setting": "Log-SNR spread = 1",
+    "parameter": "snr_log_spread",
+    "simulator": "heteroscedastic",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "snr_structure": "per_feature",
+      "snr_log_spread": 1.0
+    }
+  },
+  "B38": {
+    "family": "Robustness",
+    "sweep": "t2_4_heteroscedastic_perfeature",
+    "setting": "Log-SNR spread = 2",
+    "parameter": "snr_log_spread",
+    "simulator": "heteroscedastic",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "snr_structure": "per_feature",
+      "snr_log_spread": 2.0
+    }
+  },
+  "B39": {
+    "family": "Robustness",
+    "sweep": "t2_4_heteroscedastic_perfeature",
+    "setting": "Log-SNR spread = 2.5",
+    "parameter": "snr_log_spread",
+    "simulator": "heteroscedastic",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "snr_structure": "per_feature",
+      "snr_log_spread": 2.5
+    }
+  },
+  "B40": {
+    "family": "Robustness",
+    "sweep": "t2_4_heteroscedastic_perfeature",
+    "setting": "Log-SNR spread = 3",
+    "parameter": "snr_log_spread",
+    "simulator": "heteroscedastic",
+    "kwargs": {
+      "N": 300,
+      "K": 10,
+      "M": 3,
+      "D": [
+        1000,
+        1500,
+        2000
+      ],
+      "sparsity": 0.6,
+      "noise_std": 0.75,
+      "a_alpha": 1.0,
+      "b_alpha": 1.0,
+      "a_tau": 1.0,
+      "b_tau": 1.0,
+      "center": false,
+      "snr_structure": "per_feature",
+      "snr_log_spread": 3.0
+    }
+  }
+}

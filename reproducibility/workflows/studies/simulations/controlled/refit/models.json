@@ -1,0 +1,136 @@
+{
+  "cling": {
+    "center": true,
+    "init_mode": "pca",
+    "priors": {
+      "precision": {
+        "a_alpha": 0.1,
+        "b_alpha": 0.1
+      },
+      "shrinkage": {
+        "a1": 3.0,
+        "a2": 3.0,
+        "b1": 2.5,
+        "b2": 2.5
+      }
+    },
+    "prune_threshold": null,
+    "variant": "cling"
+  },
+  "cling_ard": {
+    "center": true,
+    "init_mode": "pca",
+    "priors": {
+      "precision": {
+        "a_alpha": 0.1,
+        "b_alpha": 0.1
+      },
+      "shrinkage": {
+        "a1": 3.0,
+        "a2": 3.0,
+        "b1": 2.5,
+        "b2": 2.5
+      }
+    },
+    "prune_threshold": null,
+    "variant": "cling_ard"
+  },
+  "cling_large": {
+    "center": true,
+    "init_mode": "pca",
+    "priors": {
+      "precision": {
+        "a_alpha": 0.1,
+        "b_alpha": 0.1
+      },
+      "shrinkage": {
+        "a1": 3.0,
+        "a2": 3.0,
+        "b1": 1.0,
+        "b2": 1.0
+      }
+    },
+    "prune_threshold": null,
+    "variant": "cling"
+  },
+  "cling_mgp": {
+    "center": true,
+    "init_mode": "pca",
+    "priors": {
+      "precision": {
+        "a_alpha": 1.5,
+        "b_alpha": 1.5
+      },
+      "shrinkage": {
+        "a1": 3.0,
+        "a2": 3.0,
+        "b1": 1.0,
+        "b2": 1.0
+      }
+    },
+    "prune_threshold": null,
+    "variant": "cling_mgp"
+  },
+  "mofa": {
+    "ard_factors": false,
+    "ard_weights": true,
+    "convergence_mode": "slow",
+    "dropR2": null,
+    "freqDrop": 1,
+    "iter": 4000,
+    "spikeslab_factors": false,
+    "spikeslab_weights": true,
+    "startDrop": 1
+  },
+  "mojitoo": {
+    "corr_pval": 0.05,
+    "input_dims": null,
+    "min_sig_components": 4,
+    "prune_threshold": null
+  },
+  "multigrate": {
+    "batch_size": 256,
+    "device": "cpu",
+    "early_stopping": true,
+    "early_stopping_patience": 10,
+    "likelihood": "gaussian",
+    "loss_coefs": {
+      "integ": 0,
+      "kl": 1e-05
+    },
+    "lr": 0.0005,
+    "max_epochs": 4000,
+    "n_epochs_kl_warmup": null,
+    "n_hidden": 128,
+    "n_layers": 2,
+    "plateau_tol": 0.0001,
+    "prune_threshold": null,
+    "train_size": 0.9
+  },
+  "multigrate_generator": {
+    "batch_size": 256,
+    "device": "cpu",
+    "likelihood": "gaussian",
+    "loss_coefs": {
+      "integ": 0,
+      "kl": 0.001
+    },
+    "lr": 0.0005,
+    "max_epochs": 4000,
+    "n_epochs_kl_warmup": null,
+    "n_hidden": 128,
+    "n_layers": 2,
+    "plateau_tol": 0.0001,
+    "prune_threshold": null,
+    "train_size": 1.0
+  },
+  "muvi": {
+    "device": "cpu",
+    "normalize": true,
+    "prior_masks": null,
+    "prune_threshold": null
+  },
+  "pca": {
+    "prune_threshold": null
+  }
+}

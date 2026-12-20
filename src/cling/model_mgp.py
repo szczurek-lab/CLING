@@ -1,4 +1,4 @@
-"""CLING-MGP ablation: per-feature local precision without ``phi`` coupling."""
+"""CLING-MGP uses one Gamma precision per loading."""
 
 from __future__ import annotations
 
@@ -14,8 +14,11 @@ from .utils import pca_initialization, random_initialization
 
 
 class CLINGModelMGP(_CLINGModelBase):
-    """CLING variant with a single-Gamma prior on the local precision:
-    ``alpha^m_{d,k} ~ Ga(a_alpha, b_alpha)`` (no ``phi`` coupling)."""
+    """CLING variant with a single-Gamma prior on the local precision.
+
+    Each ``alpha^m_{d,k} ~ Gamma(a_alpha, b_alpha)`` has a fixed prior rate.
+    Each view has its own sequence of global shrinkage increments.
+    """
 
     def __init__(
         self,
@@ -52,11 +55,9 @@ class CLINGModelMGP(_CLINGModelBase):
             self.delta[m].set_neighbours(self.loadings[m], self.alpha[m])
 
     def update_step(self) -> None:
+        # See CLINGModel.update_step for the sweep-order rationale.
         self._sweep_eta()
-        self._cache_sweep_arrays()
-        self._sweep_factors()
-        self._sweep_loadings()
-        self._refresh_y_hat_moments_all()
+        self._sweep_latents()
         self._sweep_tau()
         for m in range(self.M):
             self.alpha[m].update()

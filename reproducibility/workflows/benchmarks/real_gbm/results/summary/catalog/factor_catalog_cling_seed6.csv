@@ -1,0 +1,28 @@
+factor,category,identity / top covariate,dominant view,"top Hallmark (NES, FDR)",max_view_R2
+factor_2,biological,methylation_status (R²=0.91),methylation (10.6%),"EPITHELIAL_MESENCHYMAL_TRANSITION (-1.9, q=0.000224)",0.10580541387114788
+factor_15,biological,methylation_status (R²=0.74),methylation (5.0%),"SPERMATOGENESIS (+1.6, q=0.0286)",0.050483968032796915
+factor_3,biological,transcriptional_subtype (R²=0.63),expression (4.2%),"INTERFERON_ALPHA_RESPONSE (-2.5, q=0.0001)",0.04219012590609589
+factor_5,biological,transcriptional_subtype (R²=0.41),methylation (5.9%),"INFLAMMATORY_RESPONSE (-1.7, q=0.00263)",0.058792567653975766
+factor_10,biological,methylation_status (R²=0.32),methylation (11.2%),"UV_RESPONSE_DN (+1.7, q=0.00623)",0.11189032528126032
+factor_8,biological,transcriptional_subtype (R²=0.30),expression (4.4%),"HYPOXIA (-2.2, q=0.0001)",0.04354101877633284
+factor_9,biological,methylation_status (R²=0.19),expression (4.8%),"INTERFERON_ALPHA_RESPONSE (+1.7, q=0.0001)",0.04820024693073948
+factor_4,biological,transcriptional_subtype (R²=0.11),expression (11.8%),n.s.,0.1176753011267689
+factor_1,batch,TSS (R²=0.39),expression (13.1%),"HEDGEHOG_SIGNALING (-1.9, q=0.00106)",0.13052135717868715
+factor_19,batch,TSS (R²=0.36),methylation (2.0%),n.s.,0.019624046079269573
+factor_7,batch,TSS (R²=0.35),methylation (4.2%),n.s.,0.04210408113855076
+factor_14,batch,TSS (R²=0.32),expression (1.8%),"PROTEIN_SECRETION (-1.7, q=0.0342)",0.018350362434759827
+factor_11,batch,TSS (R²=0.22),methylation (3.2%),n.s.,0.03219501828418772
+factor_17,batch,TSS (R²=0.19),expression (2.4%),"MYC_TARGETS_V1 (-2.2, q=0.000494)",0.0240496271720739
+factor_18,batch,TSS (R²=0.10),expression (1.8%),"OXIDATIVE_PHOSPHORYLATION (-2.0, q=0.0001)",0.017747815294525505
+factor_6,program,—,expression (8.0%),"OXIDATIVE_PHOSPHORYLATION (+1.7, q=0.000412)",0.07965606994932921
+factor_12,program,—,expression (1.3%),"EPITHELIAL_MESENCHYMAL_TRANSITION (+1.9, q=0.000186)",0.012796078468285201
+factor_13,program,—,expression (2.3%),"INTERFERON_ALPHA_RESPONSE (+2.0, q=0.0001)",0.022798792641677716
+factor_16,program,—,expression (4.4%),"E2F_TARGETS (+2.3, q=0.0001)",0.04418205524432757
+factor_20,program,—,expression (1.7%),"EPITHELIAL_MESENCHYMAL_TRANSITION (-2.1, q=0.0001)",0.016709478727409004
+factor_22,program,—,methylation (2.6%),"INTERFERON_ALPHA_RESPONSE (-1.9, q=0.00133)",0.026036519123689598
+factor_23,program,—,expression (2.1%),"NOTCH_SIGNALING (+1.7, q=0.0434)",0.02135973052688006
+factor_24,program,—,expression (1.7%),"MYC_TARGETS_V1 (-2.0, q=0.00044)",0.017398978292729753
+factor_25,program,—,expression (1.1%),"OXIDATIVE_PHOSPHORYLATION (-1.8, q=0.00298)",0.010534943276805476
+factor_26,program,—,expression (1.0%),"E2F_TARGETS (+1.7, q=0.021)",0.010440573459648134
+factor_27,program,—,expression (1.0%),"HYPOXIA (+1.8, q=0.00227)",0.010400804543554411
+factor_21,residual,—,methylation (1.0%),n.s.,0.01039542783961529

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from numbers import Integral
 from typing import Optional
 
-# Preset relative-ELBO convergence thresholds (percentage of the reference
-# |ELBO| below which the change must stay for two consecutive iterations).
-# Aligned with mofapy2's ``assess_convergence``.
+# Preset ELBO-convergence thresholds, taken verbatim from mofapy2's
+# ``BayesNet.assess_convergence`` (mofapy2.core.BayesNet). Each value is
+# the percentage of ``|first_elbo|`` below which the relative ELBO change
+# must stay for two consecutive iterations before convergence is declared.
 CONVERGENCE_THRESHOLDS = {
     "fast": 5e-4,
     "medium": 5e-5,
@@ -17,12 +19,12 @@ CONVERGENCE_THRESHOLDS = {
 
 @dataclass(frozen=True)
 class ShrinkageHyperparameters:
-    """Multiplicative Gamma process prior on ``delta``.
+    """Hyperparameters for the multiplicative Gamma process prior on delta.
 
     The first column uses ``(a1, b1)``; subsequent columns use ``(a2, b2)``.
-    The default ``Gamma(3, 2.5)`` is the mild shrinkage recommended for
-    ``N < 1000`` (see :func:`paper_defaults_for_n`); pass ``b1 = b2 = 1.0`` for
-    the stronger ``Gamma(3, 1)`` used at ``N >= 1000``.
+    The default ``Gamma(3, 2.5)`` is the mild shrinkage used for up to 1,000
+    samples (see :func:`paper_defaults_for_n`). Pass ``b1 = b2 = 1.0`` for the
+    stronger ``Gamma(3, 1)`` used above 1,000 samples.
     """
 
     a1: float = 3.0
@@ -33,11 +35,10 @@ class ShrinkageHyperparameters:
 
 @dataclass(frozen=True)
 class LocalPrecisionHyperparameters:
-    """Local precision ``alpha`` and feature scale ``phi`` (Gamma-Gamma).
+    """Shape and rate parameters for the local precision hierarchy.
 
-    The default ``a_alpha = b_alpha = 0.1`` is the main-model operating point;
-    the CLING-MGP / CLING-ARD ablations instead use ``Gamma(1.5, 1.5)`` (see
-    :data:`ABLATION_LOCAL_PRECISION`).
+    For each loading, CLING uses ``phi ~ Gamma(a_phi, b_phi)`` and
+    ``alpha | phi ~ Gamma(a_alpha, b_alpha * phi)``.
     """
 
     a_alpha: float = 0.1
@@ -58,9 +59,22 @@ class NoiseHyperparameters:
 class LatentARDHyperparameters:
     """Gamma prior on the group-factor ARD precision ``eta_{g, k}`` on Z.
 
-    Defaults match MOFA+'s ``AlphaZ``: an essentially improper prior
-    (``a = b = 1e-14``) that lets the data determine per-group, per-factor
-    activity. Only used when the grouped extension is active (``G > 1``).
+    Default values match MOFA+'s ``AlphaZ`` node: an essentially improper
+    prior (``a = b = 1e-14``) that lets the data fully determine the
+    per-group, per-factor activity. With these values, the posterior
+    mean reduces to the within-group empirical precision of the
+    corresponding Z column.
+
+    Alternatives if ``1e-14`` proves numerically unstable on a given
+    dataset:
+
+    - ``a_eta = b_eta = 1e-3`` - almost flat but avoids extreme tails;
+      ``E[eta] = 1`` at the prior with ``Var = 10^3``.
+    - ``a_eta = b_eta = 5`` (or 10) - strongly informative, pins
+      ``eta ~ 1`` so the ARD only departs from N(0, 1) on Z when the
+      data strongly disagrees. Useful with very small per-group sample
+      counts; conversely damps the eta-as-diagnostic value when groups
+      do differ.
     """
 
     a_eta: float = 1e-14
@@ -77,10 +91,7 @@ class CLINGHyperparameters:
     latent_ard: LatentARDHyperparameters = LatentARDHyperparameters()
 
 
-#: Local/view precision prior for the CLING-MGP and CLING-ARD ablations: a
-#: single ``Gamma(1.5, 1.5)`` prior (manuscript). The main CLING model instead
-#: uses the Gamma-Gamma hierarchy default on
-#: :class:`LocalPrecisionHyperparameters`.
+#: Default for ablation builders and fits. The study sets both priors explicitly.
 ABLATION_LOCAL_PRECISION = LocalPrecisionHyperparameters(a_alpha=1.5, b_alpha=1.5)
 
 
@@ -88,17 +99,23 @@ ABLATION_LOCAL_PRECISION = LocalPrecisionHyperparameters(a_alpha=1.5, b_alpha=1.
 class ModelOptions:
     """Model-construction options.
 
+    The trailing ``center_groups`` and ``ard_factors`` fields are placed
+    last to keep the positional signature backward-compatible.
+
     ``K_init``
         Initial (overcomplete) number of latent factors. The default is the
-        paper's fixed truncation ceiling of 30; it bounds but does not
-        preselect the number of active factors.
-    ``init_mode``
-        ``"pca"`` (default) or ``"random"``.
+        paper's truncation level of 30; it bounds but does not preselect the
+        number of active factors.
+
     ``ard_factors``
-        Whether to wire the group-factor ARD precision ``eta`` into Z's prior.
-        ``None`` resolves to ``True`` iff the dataset has ``G > 1``.
+        Controls whether the group-factor ARD precision ``eta_{g, k}``
+        is wired into Z's prior. ``None`` means "auto": resolved to
+        ``True`` iff the dataset has ``G > 1``, otherwise ``False``.
+
     ``center_groups``
-        Per-group feature centering; a no-op at ``G = 1``.
+        Controls per-group feature centering on the dataset side. At
+        ``G = 1`` the behaviour matches today's global centering
+        exactly.
     """
 
     K_init: int = 30
@@ -113,40 +130,60 @@ class ModelOptions:
 class TrainingOptions:
     """Mean-field VI training options.
 
-    Convergence is declared when the relative ELBO change stays below the
-    ``convergence_mode`` threshold for two consecutive iterations, gated behind
-    ``prune_warmup``. ``convergence_ref`` selects the denominator of the test:
+    "auto" selects the stability rule for standard single-group CLING
+    with centered, unscaled views, fixed width and no score ARD. It selects
+    the earlier "slow" ELBO rule for other configurations. Select
+    "stability" explicitly to require the controlled path, including
+    for the fixed-width CLING-MGP and CLING-ARD ablations. This mode
+    checks ELBO, retention, directions and reconstruction every 250 sweeps.
+    The 1% mask is diagnostic during training. All columns remain in the model.
 
-    * ``"first"`` (default): ``100 * |delta| / |first_elbo|`` (mofapy2 parity).
-    * ``"last"``: ``|delta| / |last_elbo|`` (running reference).
-    * ``"warmup"`` / ``"warmup_frac"``: fixed |ELBO| captured at
-      ``convergence_ref_iter`` (or the warm-up iteration), as a percentage or
-      raw fraction respectively.
-    * ``"auto"``: resolved by sample size in :func:`cling.fit`.
+    max_iter=None resolves to a safety limit of 48,000 sweeps in
+    stability mode or 4,000 with a legacy ELBO mode. An explicit positive
+    limit is always respected. Reaching the limit alone does not establish
+    convergence.
 
-    ``prune_threshold=None`` disables in-fit R^2 pruning (the library default,
-    mirroring mofapy2's ``dropR2=None``); factor selection is then the single
-    post-convergence per-view R^2 cut. ``max_iter`` is a safety cap.
+    The legacy modes "fast", "medium" and "slow" test relative ELBO
+    change on two consecutive sweeps. The reference can be the first or
+    last value, a fixed warm-up value ("warmup"), or a fixed warm-up
+    value with fractional rather than percentage units ("warmup_frac").
+    The reference and warm-up fields apply only to these legacy modes.
+    Setting prune_threshold enables in-fit pruning in the legacy loop.
     """
 
-    max_iter: int = 4000
-    convergence_mode: str = "slow"
+    max_iter: Optional[int] = None
+    convergence_mode: str = "auto"
     prune_warmup: int = 250
     prune_every: int = 1
     prune_threshold: Optional[float] = None
     prune_min_factors: int = 1
     verbose: bool = True
+    # Reference magnitude for the relative-ELBO convergence test:
+    # "first" (legacy default),
+    # "last" (running previous-iter reference), "warmup" (fixed |ELBO| at the
+    # reference iteration, x100), "warmup_frac" (same fixed |ELBO|, raw
+    # fraction), or "auto" (resolve by N in fit/adapter). Appended last to
+    # keep the positional field order backward-compatible.
     convergence_ref: str = "first"
+    # For convergence_ref="warmup"/"warmup_frac": iteration at which the fixed
+    # reference |ELBO| is captured, DECOUPLED from prune_warmup. None ->
+    # capture at the warm-up iteration (max(1, prune_warmup)). Ignored for the
+    # other references. Appended last for positional backward-compatibility.
     convergence_ref_iter: Optional[int] = None
 
     def __post_init__(self) -> None:
-        if self.max_iter < 1:
+        if self.max_iter is not None and (
+            isinstance(self.max_iter, bool) or not isinstance(self.max_iter, Integral) or self.max_iter < 1
+        ):
             raise ValueError(f"max_iter must be >= 1; got {self.max_iter}.")
-        if self.convergence_mode not in CONVERGENCE_THRESHOLDS:
+        modes = set(CONVERGENCE_THRESHOLDS) | {"auto", "stability"}
+        if self.convergence_mode not in modes:
             raise ValueError(
                 f"convergence_mode must be one of "
-                f"{sorted(CONVERGENCE_THRESHOLDS)}; got {self.convergence_mode!r}."
+                f"{sorted(modes)}; got {self.convergence_mode!r}."
             )
+        if self.convergence_mode == "stability" and self.prune_threshold is not None:
+            raise ValueError("Stability checks require fixed width. Use post-fit factor selection.")
         if self.convergence_ref not in ("first", "last", "warmup", "warmup_frac", "auto"):
             raise ValueError(
                 f"convergence_ref must be 'first', 'last', 'warmup', "
@@ -161,6 +198,8 @@ class TrainingOptions:
             raise ValueError(f"prune_warmup must be >= 0; got {self.prune_warmup}.")
         if self.prune_every < 1:
             raise ValueError(f"prune_every must be >= 1; got {self.prune_every}.")
+        # ``prune_threshold=None`` disables R2-based pruning (mofapy2
+        # ``dropR2=None`` parity); only range-check an actual threshold.
         if self.prune_threshold is not None and not 0.0 <= self.prune_threshold < 1.0:
             raise ValueError(
                 f"prune_threshold must be None or lie in [0, 1); "
@@ -187,39 +226,31 @@ __all__ = [
 ]
 
 
-# Sample-size-adaptive defaults (paper operating point). Applied automatically
-# by ``cling.fit`` when the caller supplies neither ``hp`` nor ``training``;
-# fully overridable and documented here.
+# =============================================================================
+# Sample-size-adaptive DEFAULTS (paper operating point)
+# =============================================================================
 SAMPLE_SIZE_SWITCH: int = 1000
 
 
 def paper_defaults_for_n(n_samples: int) -> dict:
     """Return the sample-size-adaptive default settings for ``n_samples``.
 
-    * ``n_samples < SAMPLE_SIZE_SWITCH`` (1000): mild shrinkage ``Gamma(3, 2.5)``;
-      convergence ``"first"`` with the ELBO check gated to iteration 250.
-    * ``n_samples >= SAMPLE_SIZE_SWITCH``: stronger shrinkage ``Gamma(3, 1)``;
-      convergence ``"warmup_frac"`` with a fixed reference captured at
-      iteration 3 and the ELBO check gated to iteration 150.
-
-    Both regimes disable in-fit R^2 pruning; dimensionality is set by the
-    post-convergence R^2 cut. The tolerance (``convergence_mode``) is ``"slow"``
-    (5e-6) in both.
+    The returned dict has keys ``shrinkage`` (a dict of ShrinkageHyperparameters
+    fields), ``convergence_ref``, ``convergence_ref_iter``, ``prune_warmup``,
+    ``convergence_mode``, and ``prune_threshold``. The global shrinkage prior is
+    Gamma(3, 2.5) up to and including 1,000 samples and Gamma(3, 1) above 1,000.
+    Model eligibility determines whether automatic mode uses the
+    stability rule. Reference and warm-up values specify the fallback
+    ELBO rule. No factors are removed during training by default.
     """
-    if int(n_samples) >= SAMPLE_SIZE_SWITCH:
-        return {
-            "shrinkage": {"a1": 3.0, "b1": 1.0, "a2": 3.0, "b2": 1.0},
-            "convergence_ref": "warmup_frac",
-            "convergence_ref_iter": 3,
-            "prune_warmup": 150,
-            "convergence_mode": "slow",
-            "prune_threshold": None,
-        }
+    n_samples = int(n_samples)
+    shrinkage_rate = 1.0 if n_samples > SAMPLE_SIZE_SWITCH else 2.5
+    use_warmup_ref = n_samples >= SAMPLE_SIZE_SWITCH
     return {
-        "shrinkage": {"a1": 3.0, "b1": 2.5, "a2": 3.0, "b2": 2.5},
-        "convergence_ref": "first",
-        "convergence_ref_iter": None,
-        "prune_warmup": 250,
-        "convergence_mode": "slow",
+        "shrinkage": {"a1": 3.0, "b1": shrinkage_rate, "a2": 3.0, "b2": shrinkage_rate},
+        "convergence_ref": "warmup_frac" if use_warmup_ref else "first",
+        "convergence_ref_iter": 3 if use_warmup_ref else None,
+        "prune_warmup": 150 if use_warmup_ref else 250,
+        "convergence_mode": "auto",
         "prune_threshold": None,
     }

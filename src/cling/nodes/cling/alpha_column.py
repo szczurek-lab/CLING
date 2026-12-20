@@ -7,16 +7,17 @@ from typing import List
 import numpy as np
 from scipy.special import digamma, gammaln
 
-from ...utils import EPS, MIN_GAMMA_SHAPE, log_eps
+from ...utils import EPS, gamma_inverse_moment, log_eps
 from ..base import VariationalNode
 
 
 class AlphaColumn(VariationalNode):
     """q(alpha^m_k) = Ga(a, b) with prior ``alpha^m_k ~ Ga(a_alpha, b_alpha)``.
 
-    A single precision is shared across all features ``d`` within the view; the
-    ``E_alpha_full`` / ``E_log_alpha_full`` accessors broadcast to ``(D_m, K)``
-    so the loadings update sees the same interface as for per-feature alpha.
+    A single precision is shared across all features ``d`` within the view.
+    The ``E_alpha_full`` / ``E_log_alpha_full`` accessors broadcast to shape
+    ``(D_m, K)`` so the loadings update sees the same interface as for
+    per-feature alpha.
     """
 
     def __init__(
@@ -50,10 +51,9 @@ class AlphaColumn(VariationalNode):
     # --- moments ------------------------------------------------------
     def _refresh_moments(self) -> None:
         self.vi_b = np.maximum(self.vi_b, EPS)
-        vi_a_safe = np.maximum(self.vi_a, MIN_GAMMA_SHAPE)
         self.E_alpha = self.vi_a / self.vi_b
         self.E_log_alpha = digamma(self.vi_a) - log_eps(self.vi_b, EPS)
-        self.E_inv_alpha = self.vi_b / (vi_a_safe - 1.0)
+        self.E_inv_alpha = gamma_inverse_moment(self.vi_a, self.vi_b)
 
     def E_alpha_full(self) -> np.ndarray:
         return np.broadcast_to(self.E_alpha[np.newaxis, :], (self.Dm, self.K))

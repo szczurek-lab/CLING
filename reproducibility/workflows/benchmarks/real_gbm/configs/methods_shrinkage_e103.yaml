@@ -1,0 +1,30 @@
+# Shrinkage-prior sensitivity (Appendix D.3): CLING at the benchmark settings of
+# methods.yaml with the cumulative shrinkage prior Gamma(20, 19.5), E[delta] = 1.03.
+# The shrinkage prior is the only change.
+n_seeds: 10
+posthoc_prune_threshold: 0.01
+
+methods:
+
+  cling:
+    enabled: true
+    role: main
+    env: cling
+    K_max: 30
+    hparams:
+      variant: cling          # canonical CLING: factor-specific phi^m_{d,k}
+      convergence_mode: stability
+      max_iter: 48000         # safety cap, never evidence of convergence
+      prune_threshold: null   # select only after fitting
+      scale_views: false
+      init_mode: pca          # SEED-DEPENDENT (random_state = seed)
+      center: true
+      priors:
+        shrinkage:            # Gamma(20, 19.5)
+          a1: 20.0
+          b1: 19.5
+          a2: 20.0
+          b2: 19.5
+        precision:            # alpha | phi ~ Gamma(0.1, 0.1 * phi)
+          a_alpha: 0.1
+          b_alpha: 0.1

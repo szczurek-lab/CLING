@@ -7,50 +7,65 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Upgrade build tooling
-        run: python -m pip install --upgrade pip build twine
-
       - name: Install package with test and tutorial extras
-        run: python -m pip install ".[testing,tutorial]"
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m pip install ".[testing,tutorial]"
 
-      - name: Run test suite
+      - name: Run tests
         run: pytest
 
-      - name: Build sdist and wheel
-        run: python -m build
+      - name: Build and check distributions
+        run: |
+          python -m build
+          twine check dist/*
 
-      - name: Check distributions
-        run: twine check dist/*
-
-      - name: Tutorial smoke test
+      - name: Run tutorial
         run: |
           jupyter nbconvert --to notebook --execute --stdout \
             tutorial/CLING_tutorial.ipynb > /dev/null
 
+  manuscript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install manuscript checks
+        run: python -m pip install -c reproducibility/constraints.txt ".[testing,reproducibility]"
+      - name: Regenerate and verify the bundled paper items
+        run: |
+          make -C reproducibility -j2 check
+          git diff --exit-code --stat
+
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - name: Install lint tooling
-        run: python -m pip install ".[dev]"
+      - name: Install ruff
+        run: python -m pip install "ruff>=0.4"
       - name: Ruff
         run: ruff check src tests

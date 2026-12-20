@@ -1,15 +1,50 @@
 """Group-factor ARD precision ``eta_{g, k}`` on the latent factors Z.
 
-q(eta_{g, k}) = Gamma(vi_a, vi_b) of shape (G, K) with prior Gamma(a_eta,
-b_eta). CAVI update: ``vi_a = a_eta + N_g/2``, ``vi_b = b_eta + 0.5 *
-sum_{n in g} <Z_{n,k}^2>``. :meth:`E_eta_expanded` broadcasts to (N, K) via
-``group_ix`` so :class:`Factors` uses it as a per-sample prior precision.
+The variational posterior is
 
-``vi_a`` is materialised at full (G, K) shape (though constant across k) so
-that axis-1 pruning and the (G, K)-cell ELBO sum are correct. Initialised with
-``E[eta] = 1`` (the effective N(0, 1) prior); the first ``update`` - scheduled
-before the first Z sweep - sets it data-consistently, which avoids the
-``E[eta] ~ N_g * 1e14`` collapse the naive ``b_eta = 1e-14`` init would cause.
+    q(eta_{g, k}) = Gamma(vi_a_{g, k}, vi_b_{g, k}),    shape (G, K)
+
+with prior
+
+    p(eta_{g, k}) = Gamma(a_eta, b_eta).
+
+The CAVI update (given the current ``q(Z)``) is
+
+    vi_a_{g, k} = a_eta + N_g / 2
+    vi_b_{g, k} = b_eta + (1/2) * sum_{n: g(n) = g}  ⟨Z_{n, k}^2⟩
+
+so ``vi_a`` depends only on the group sizes — constant across k for a
+fixed group and constant during fitting — and ``vi_b`` tracks the
+within-group second moment of Z column k. The :meth:`E_eta_expanded`
+accessor broadcasts ``E[eta]`` to ``(N, K)`` via ``group_ix`` so
+:class:`Factors` can use it as a per-sample prior precision without
+knowing about groups.
+
+Storage shape contract
+----------------------
+Both ``vi_a`` and ``vi_b`` are materialised at shape ``(G, K)`` even
+though ``vi_a`` is mathematically constant across the factor axis.
+Two reasons for the explicit broadcast:
+
+1. :meth:`prune` slices ``vi_a[:, active_mask]`` on axis 1; that fails
+   with an ``IndexError`` if ``vi_a`` was stored at shape ``(G, 1)``
+   and ``active_mask`` is length-``K``.
+
+2. The ELBO term ``Σ_{g, k} (1 - vi_a) * ψ(vi_a)`` is the sum over
+   ``G * K`` cells of identical contributions. Letting numpy broadcast
+   it from ``(G, 1)`` would silently sum only ``G`` cells, undercounting
+   the KL by a factor of ``K``.
+
+Initialisation
+--------------
+The naïve init ``vi_a = a_eta + N_g / 2``, ``vi_b = b_eta`` is **wrong**
+with ``b_eta = 1e-14`` (the MOFA+ AlphaZ default): it gives
+``E[eta] ≈ N_g * 10**14``, which collapses Z to zero on the first sweep
+before :meth:`update` ever runs. Instead we initialise with
+``vi_a = vi_b = 1`` so ``E[eta] = 1`` — the effective N(0, 1) prior on
+Z — and rely on the CAVI schedule to call ``eta.update()`` *before* the
+first Z sweep, which sets ``q(eta)`` data-consistently from the initial
+``Σ⟨Z²⟩``. See ``_CLINGModelBase.update_step`` for the sweep order.
 """
 
 from __future__ import annotations
@@ -42,6 +77,10 @@ class Eta(VariationalNode):
         self.group_ix = np.asarray(group_ix, dtype=np.int64)
         self.N_per_group = np.asarray(N_per_group, dtype=np.int64)
 
+        # Initialise q(eta) with E[eta_{g, k}] = 1 (see module docstring).
+        # The first eta.update() — scheduled before the first Z sweep
+        # by _CLINGModelBase.update_step — overwrites these with the
+        # actual data-consistent posterior parameters.
         self.vi_a = np.ones((self.G, self.K))
         self.vi_b = np.ones((self.G, self.K))
         self._refresh_moments()
@@ -66,10 +105,22 @@ class Eta(VariationalNode):
 
     # --- update -------------------------------------------------------
     def update(self) -> None:
+        """CAVI step:  vi_a = a_eta + N_g/2,  vi_b = b_eta + (1/2) Σ_g ⟨Z²⟩.
+
+        ``vi_a`` is constant across the factor axis (it depends only on
+        group sizes), but is materialised at shape ``(G, K)`` so that
+        downstream pruning and ELBO accumulation behave correctly —
+        see the module docstring's "Storage shape contract" section.
+        """
         E_z2 = self.factors.E_z_squared                             # (N, K)
         S_gk = np.zeros((self.G, self.K))
         np.add.at(S_gk, self.group_ix, E_z2)                         # (G, K)
 
+        # Per-group ``a_eta + N_g/2``, broadcast to (G, K) and copied
+        # into a contiguous writable array. ``np.broadcast_to`` returns
+        # a read-only view with stride 0 on the broadcast axis; the
+        # ``.copy()`` materialises full storage so later in-place
+        # operations and axis-1 slicing in :meth:`prune` work.
         vi_a_per_group = self.a_eta + self.N_per_group.astype(float) / 2.0
         self.vi_a = np.broadcast_to(
             vi_a_per_group[:, None], (self.G, self.K)
@@ -79,6 +130,14 @@ class Eta(VariationalNode):
 
     # --- ELBO ---------------------------------------------------------
     def elbo(self) -> float:
+        """KL[q(eta) || p(eta)] contribution to the model ELBO.
+
+        Same Gamma-Gamma KL structure as :class:`Tau.elbo`, summed over
+        the ``(G, K)`` cells of the posterior. ``vi_a`` may vary across
+        groups (different ``N_g``) so we recompute ``log Γ(vi_a)`` and
+        ``ψ(vi_a)`` each call rather than caching them — they only
+        change when the model is built or pruned.
+        """
         n_cells = self.G * self.K
         log_gamma_a0 = gammaln(self.a_eta)
         log_gamma_vi_a = gammaln(self.vi_a)

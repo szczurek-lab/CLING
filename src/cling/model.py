@@ -1,4 +1,18 @@
-"""Main CLING model."""
+"""Main CLING model — factor-specific local scale ``phi^m_{d,k}``.
+
+The local scale on the precision is indexed by ``(d, k)`` (no pooling
+across the factor plate):
+
+    phi^m_{d,k} ~ Ga(a_phi, b_phi)
+    alpha^m_{d,k} | phi^m_{d,k} ~ Ga(a_alpha, b_alpha * phi^m_{d,k})
+    W^m_{d,k} | gamma^m_k, alpha^m_{d,k} ~ N(0, (gamma^m_k alpha^m_{d,k})^{-1})
+
+Marginalising ``phi^m_{d,k}`` gives
+``alpha^m_{d,k} ~ BetaPrime(a_alpha, a_phi; scale = b_phi / b_alpha)``
+*iid* across the ``k``-plate (compare with the dependent BetaPrime
+through the shared ``phi^m_d`` in the pooled variant,
+:class:`cling.CLINGModelPooling`).
+"""
 
 from __future__ import annotations
 
@@ -14,7 +28,17 @@ from .utils import pca_initialization, random_initialization
 
 
 class CLINGModel(_CLINGModelBase):
-    """Main CLING model."""
+    """Canonical CLING model with factor-specific local scale ``phi^m_{d,k}``.
+
+    Shares every node with the pooled variant
+    (:class:`cling.CLINGModelPooling`); the only model-level difference is
+    that ``phi`` carries a ``K`` axis and is therefore pruned alongside
+    ``alpha`` and ``delta`` when factor pruning fires.
+
+    The :class:`Alpha` node detects ``phi.E_phi.ndim`` at runtime and
+    broadcasts the rate offset accordingly, so it remains shared between
+    the two variants.
+    """
 
     def __init__(
         self,
@@ -35,6 +59,7 @@ class CLINGModel(_CLINGModelBase):
         self.phi = phi
         self.delta = delta
         self._wire()
+        # Populate the residual cache for the rank-1 inner-loop optimisation.
         self._refresh_residual_cache()
 
     # --- wiring -------------------------------------------------------
@@ -57,11 +82,9 @@ class CLINGModel(_CLINGModelBase):
 
     # --- one VI sweep -------------------------------------------------
     def update_step(self) -> None:
+        # See CLINGModelPooling.update_step for the sweep-order rationale.
         self._sweep_eta()
-        self._cache_sweep_arrays()
-        self._sweep_factors()
-        self._sweep_loadings()
-        self._refresh_y_hat_moments_all()
+        self._sweep_latents()
         self._sweep_tau()
         for m in range(self.M):
             self.alpha[m].update()
@@ -88,6 +111,11 @@ class CLINGModel(_CLINGModelBase):
 
     # --- pruning ------------------------------------------------------
     def _prune_factor_nodes(self, active_mask: np.ndarray) -> None:
+        """Prune the variant-specific factor-indexed nodes.
+
+        Unlike :class:`cling.CLINGModelPooling`, ``phi`` carries a ``K``
+        axis and must be pruned in lock-step with ``alpha`` and ``delta``.
+        """
         for m in range(self.M):
             self.alpha[m].prune(active_mask)
             self.phi[m].prune(active_mask)

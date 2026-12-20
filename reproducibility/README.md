@@ -1,64 +1,34 @@
-# Reproducibility
+# Reproducing the CLING results
 
-Scripts, configuration, and data sources for the analyses in the CLING paper.
-They fit CLING at the paper's operating point and report the effective factor
-count and per-view variance explained. Baseline comparisons and figure assembly
-follow the paper's Methods. No data or generated results are committed. Every
-dataset is downloaded from its public source.
+The workflow covers 19 tables, 24 figures and five analyses reported in the text. It uses saved measurements to rebuild results without training the models again.
 
-## Contents
+## Setup and verification
 
-- `simulate.py` — generate the synthetic multi-view benchmark (Figures 1–2).
-- `run_cling.py` — fit CLING on a set of views (`.npz`) with the paper's
-  operating point and report the effective factor count and variance explained.
-- `configs/simulation.yaml` — synthetic benchmark settings and sweeps.
-- `configs/real_data.yaml` — per-dataset settings for the real analyses.
-- `environment.yml` — a conda environment for CLING and these scripts.
+In a fresh Python 3.12 environment, start at the repository root.
 
-## Environment
-
-```bash
-conda env create -f reproducibility/environment.yml
-conda activate cling-repro
+```sh
+python -m pip install -c reproducibility/constraints.txt ".[testing,reproducibility]"
+cd reproducibility
+make check
 ```
 
-or simply `pip install ".[reproducibility]"` from the repository root.
+| Command | Coverage | Inputs |
+| --- | --- | --- |
+| `make check` | 45 items | Bundled data and summaries |
+| `make check-gbm` | Figures 5, C.17 and C.18 | [GBM fit and annotations](workflows/studies/gbm/README.md#regenerating-the-private-figures) |
+| `make check-full` | All 48 items | Both input sets |
 
-## Simulations (Figures 1–2)
+Run the first two commands separately if the GBM inputs must stay on another system. Use the same code revision for both. The outputs go to `output/`. To rebuild one item, run its target, for example `make Table_3` or `make Figure_2`.
 
-```bash
-python reproducibility/simulate.py --out sim.npz --seed 0
-python reproducibility/run_cling.py --input sim.npz --k-init 30 --seed 0
+## What the checks cover
+
+- [Main](main/) and [supplementary](appendix/) scripts compare table entries at the published precision and check figures against reference artwork. Figure C.19 assembles three saved panels. The two diagrams (A.1 and C.14) and the study design (Table B.1) are outside the 48 items.
+- [Text checks](text/) cover paired time ratios, GBM comparisons, factors 6 and 8, prior sensitivity and factor retention.
+- [Simulations](workflows/studies/simulations/controlled/) use 7,200 primary attempts across 40 settings and 25 seeds. The recorded schedule also contains 600 additional ablations and 50 prior-sensitivity attempts, excluded from the primary summaries and tests.
+- The [raw-data workflows](workflows/README.md) describe preprocessing, fitting, timing and evaluation. Hardware and software versions affect new measurements.
+
+To replay the stopping decisions from separately saved checkpoint archives, run the following from this directory. The GBM validation split lacks full checkpoint histories and is excluded.
+
+```sh
+python checks/replay_controlled.py --pbmc "$PBMC_DIR" --real "$REAL_DIR" --sensitivity
 ```
-
-`simulate.py` writes `view_<m>` arrays plus the ground-truth `Z_true` /
-`W_true_<m>`. `run_cling.py` fits CLING and prints the effective `K` and per-view
-R². The parameter sweeps (factor count, noise, sparsity, sample size) and the 25
-seeds are listed in `configs/simulation.yaml`.
-
-## Real datasets
-
-CLING operates on a list of `N × D_m` view matrices (`NaN` = missing). After
-downloading and preprocessing each dataset into an `.npz` of `view_<m>` arrays,
-fit it with, for example:
-
-```bash
-python reproducibility/run_cling.py --input gbm_views.npz --k-init 30 --seed 23
-```
-
-Data sources (download and preprocess per `configs/real_data.yaml`):
-
-| Dataset | Reference | Source |
-|---|---|---|
-| Evo-Devo (bulk RNA-seq, 5 organs, N=83) | Cardoso-Moreira et al., *Nature*, 2019 | [MEFISTO analyses](https://github.com/bioFAM/MEFISTO_analyses) |
-| scNMT-seq (mouse gastrulation, 3 modalities, N=1518) | Argelaguet et al., *Nature*, 2019 | [GEO GSE121708](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE121708) |
-| 10x Multiome PBMC (RNA + ATAC, 12,012 cells) | 10x Genomics | [10x Genomics datasets](https://www.10xgenomics.com/datasets) |
-| TCGA-GBM (expression + methylation, N=278) | Brennan et al., *Cell*, 2013 | [cBioPortal](https://www.cbioportal.org/study/summary?id=gbm_tcga) |
-
-## Baselines
-
-The paper compares CLING against MOFA (`mofapy2` 0.7.2), MuVI (0.1.5), PCA
-(scikit-learn), a Python port of MOJITOO, Multigrate (1.0.1), and — on GBM
-only — the semi-supervised SOFA. These pin incompatible dependency sets. Install
-each in its own environment from its upstream project (see `environment.yml`).
-CLING itself needs only `numpy`, `scipy`, and `tqdm`.

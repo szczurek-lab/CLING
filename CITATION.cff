@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use CLING, please cite it as below."
+title: "CLING: Cross-view Latent Integration via Nonparametric Gamma Shrinkage"
+type: software
+version: 1.1.0
+repository-code: "https://github.com/szczurek-lab/CLING"
+license: MIT
+authors:
+  - family-names: Akell
+    given-names: Hassan
+  - family-names: Łazęcka
+    given-names: Małgorzata
+  - family-names: Haridoss
+    given-names: Dinesh Adhithya
+  - family-names: Urban
+    given-names: Miriam
+  - family-names: Staub
+    given-names: Eike
+  - family-names: Szczurek
+    given-names: Ewa
+    orcid: "https://orcid.org/0000-0002-1320-6695"
+keywords:
+  - multi-omics integration
+  - factor analysis
+  - Bayesian
+  - shrinkage priors
+  - variational inference

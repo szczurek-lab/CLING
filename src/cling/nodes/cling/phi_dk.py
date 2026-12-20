@@ -1,9 +1,4 @@
-"""Factor-specific local scale ``phi^m_{d,k}`` for the main CLING model.
-
-Each ``alpha^m_{d,k}`` has its own auxiliary scale ``phi^m_{d,k}`` through the
-rate: ``alpha^m_{d,k} ~ Ga(a_alpha, b_alpha * phi^m_{d,k})``. Marginalising
-``phi`` gives ``alpha^m_{d,k} ~ BetaPrime`` iid across the k-plate.
-"""
+"""Loading-specific auxiliary variable in standard CLING."""
 
 from __future__ import annotations
 
@@ -12,16 +7,15 @@ from typing import List
 import numpy as np
 from scipy.special import digamma, gammaln
 
-from ...utils import EPS, MIN_GAMMA_SHAPE, log_eps
+from ...utils import EPS, gamma_inverse_moment, log_eps
 from ..base import VariationalNode
 
 
 class PhiDK(VariationalNode):
     """q(phi^m_{d,k}) = Ga(a, b) with prior ``phi^m_{d,k} ~ Ga(a_phi, b_phi)``.
 
-    Posterior shape is ``a_phi + a_alpha`` and rate ``b_phi + b_alpha
-    <alpha^m_{d,k}>``. The variational parameters carry a ``K`` axis, so this
-    node is pruned alongside ``alpha`` and ``delta``.
+    Each loading has its own auxiliary variable, with conditional precision
+    ``alpha^m_{d,k} ~ Ga(a_alpha, b_alpha * phi^m_{d,k})``.
     """
 
     def __init__(
@@ -55,10 +49,9 @@ class PhiDK(VariationalNode):
     # --- moments ------------------------------------------------------
     def _refresh_moments(self) -> None:
         self.vi_b_phi = np.maximum(self.vi_b_phi, EPS)
-        vi_a_safe = np.maximum(self.vi_a_phi, MIN_GAMMA_SHAPE)
         self.E_phi = self.vi_a_phi / self.vi_b_phi
         self.E_log_phi = digamma(self.vi_a_phi) - log_eps(self.vi_b_phi, EPS)
-        self.E_inv_phi = self.vi_b_phi / (vi_a_safe - 1.0)
+        self.E_inv_phi = gamma_inverse_moment(self.vi_a_phi, self.vi_b_phi)
 
     # --- update -------------------------------------------------------
     def update(self) -> None:
@@ -91,6 +84,7 @@ class PhiDK(VariationalNode):
 
     # --- pruning ------------------------------------------------------
     def prune(self, active_mask: np.ndarray) -> None:
+        """Slice the K axis to keep only the active factors."""
         self.K = int(active_mask.sum())
         self.vi_a_phi = self.vi_a_phi[:, active_mask]
         self.vi_b_phi = self.vi_b_phi[:, active_mask]

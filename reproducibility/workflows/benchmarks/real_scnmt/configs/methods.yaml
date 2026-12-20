@@ -1,0 +1,59 @@
+n_seeds: 25
+posthoc_prune_threshold: 0.01
+methods:
+  cling:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      variant: cling
+      convergence_mode: stability
+      max_iter: 48000
+      prune_threshold: null
+      prune_every: 1
+      init_mode: pca
+      center: true
+      scale_views: false
+      priors:
+        shrinkage:
+          a1: 3.0
+          b1: 1.0
+          a2: 3.0
+          b2: 1.0
+        precision:
+          a_alpha: 0.1
+          b_alpha: 0.1
+  mofa:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      dropR2: null
+      startDrop: 1
+      freqDrop: 1
+      convergence_mode: slow
+      iter: 4000
+      ard_weights: true
+      spikeslab_weights: true
+      ard_factors: false
+      spikeslab_factors: false
+  muvi:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      prior_masks: null
+      normalize: true
+      device: cpu
+      prune_threshold: null
+  pca:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      prune_threshold: null
+native_embeddings:
+  mojitoo-official:
+    n_pcs_per_view: 30
+    upstream: 1ee6af174fc8ba31641f82baaec589ec6ebb4576
+    bh_threshold: 0.05
+  multigrate-16:
+    width: 16
+  multigrate-10:
+    width: 10

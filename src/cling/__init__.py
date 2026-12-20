@@ -1,16 +1,12 @@
-"""cling: Cross-view Latent Integration via Nonparametric Gamma Shrinkage."""
+"""cling: cross-view latent integration via nonparametric Gamma shrinkage."""
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError, version
-
-try:
-    __version__ = version("cling")
-except PackageNotFoundError:
-    __version__ = "0.0.0"
+__version__ = "1.1.0"
 
 from .api import build, fit, run
 from .config import (
+    ABLATION_LOCAL_PRECISION,
     SAMPLE_SIZE_SWITCH,
     CLINGHyperparameters,
     LatentARDHyperparameters,
@@ -30,6 +26,7 @@ from .inference import (
 from .model import CLINGModel, build_model
 from .model_ard import CLINGModelARD, build_model_ard
 from .model_mgp import CLINGModelMGP, build_model_mgp
+from .model_pooling import CLINGModelPooling, build_model_pooling
 from .results import FittedModel, FittedSnapshot, TrainingSummary
 
 __all__ = [
@@ -42,9 +39,11 @@ __all__ = [
     "CLINGModel",
     "CLINGModelMGP",
     "CLINGModelARD",
+    "CLINGModelPooling",
     "build_model",
     "build_model_mgp",
     "build_model_ard",
+    "build_model_pooling",
     # data
     "MultiviewDataset",
     # config
@@ -56,6 +55,7 @@ __all__ = [
     "ModelOptions",
     "TrainingOptions",
     "SAMPLE_SIZE_SWITCH",
+    "ABLATION_LOCAL_PRECISION",
     "paper_defaults_for_n",
     # results
     "FittedModel",

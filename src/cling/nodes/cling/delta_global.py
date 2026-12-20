@@ -1,9 +1,10 @@
 """Global (cross-view) MGP increment ``delta``.
 
-A single sequence ``delta_k`` (and cumulative product ``gamma_k``) is shared
-across all views, with sufficient statistics aggregated over views. Same
-structure as the per-view :class:`Delta`, including the log-space cumulative
-product for underflow resistance.
+A single sequence ``delta_k`` (and its cumulative product ``gamma_k``) is
+shared across all views, with sufficient statistics aggregated over views.
+Numerically identical structure to the per-view :class:`Delta`; the
+cumulative product is maintained in log space for the same
+underflow-resistance reasons (see :mod:`cling.nodes.cling.delta`).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import List
 import numpy as np
 from scipy.special import digamma, gammaln
 
-from ...utils import EPS, MIN_GAMMA_SHAPE, log_eps
+from ...utils import EPS, gamma_inverse_moment, log_eps
 from ..base import VariationalNode
 
 
@@ -62,17 +63,24 @@ class DeltaGlobal(VariationalNode):
 
     # --- moments ------------------------------------------------------
     def _refresh_moments(self) -> None:
+        """Recompute every cached moment from ``vi_a`` and ``vi_b``.
+
+        Cumulative products are computed via ``exp(cumsum(log(x)))`` for
+        underflow resistance; equivalent to ``cumprod`` for moderate K.
+        """
         self.vi_b = np.maximum(self.vi_b, EPS)
-        vi_a_safe = np.maximum(self.vi_a, MIN_GAMMA_SHAPE)
 
         self.E_delta = self.vi_a / self.vi_b
         self.E_log_delta = digamma(self.vi_a) - log_eps(self.vi_b, EPS)
-        self.E_inv_delta = self.vi_b / (vi_a_safe - 1.0)
+        self.E_inv_delta = gamma_inverse_moment(self.vi_a, self.vi_b)
 
         log_E_delta = np.log(np.maximum(self.E_delta, EPS))
-        log_E_inv_delta = np.log(np.maximum(self.E_inv_delta, EPS))
+        log_E_inv_delta = np.log(self.E_inv_delta)
         self.E_gamma = np.exp(np.cumsum(log_E_delta))
         self.E_inv_gamma = np.exp(np.cumsum(log_E_inv_delta))
+
+        # E[log gamma] is naturally a cumulative sum of E[log delta] under
+        # mean-field; no exp() round-trip needed.
         self.E_log_gamma = np.cumsum(self.E_log_delta)
 
     # --- aggregate sufficient statistics ------------------------------
@@ -90,13 +98,24 @@ class DeltaGlobal(VariationalNode):
         return (self.a1, self.b1) if k == 0 else (self.a2, self.b2)
 
     def update(self) -> None:
+        """Sequential CAVI sweep over the columns ``k = 0, ..., K-1``.
+
+        Same structure as the per-view :class:`Delta`, but the sufficient
+        statistic ``S`` is aggregated across views. The ``gamma / delta``
+        ratio is computed in log space; updates propagate through the
+        running ``log_E_gamma`` cache with a single broadcast shift. See
+        :meth:`Delta.update` for the moment-seeding rationale (use the
+        cached ``self.E_delta`` not the freshly-overwritten ``vi_a / vi_b``).
+        """
         S = self._aggregate_S()                           # (K,)
 
         a_prior = np.where(np.arange(self.K) == 0, self.a1, self.a2)
         b_prior = np.where(np.arange(self.K) == 0, self.b1, self.b2)
         self.vi_a = a_prior + (self.total_D * (self.K - np.arange(self.K))) / 2.0
 
-        # Seed from cached E_delta to match the first-call trajectory (see Delta).
+        # Seed from cached E_delta to match the pre-refactor trajectory
+        # on the first call (where vi_a has just jumped from prior to
+        # posterior shape but no other node has seen the change yet).
         log_E_delta = np.log(np.maximum(self.E_delta, EPS))
         log_E_gamma = np.cumsum(log_E_delta)
 

@@ -1,0 +1,6 @@
+task,label,n,pct,prediction_included,min_age,max_age
+species,Human,23,27.710843373493976,True,1,23
+species,Mouse,14,16.867469879518072,True,1,14
+species,Opossum,15,18.072289156626507,True,1,15
+species,Rabbit,15,18.072289156626507,True,1,15
+species,Rat,16,19.27710843373494,True,1,16

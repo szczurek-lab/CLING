@@ -7,21 +7,19 @@ from typing import TYPE_CHECKING, List, Optional
 import numpy as np
 from scipy.special import digamma, gammaln
 
-from ...utils import EPS, MIN_GAMMA_SHAPE, log_eps
+from ...utils import EPS, gamma_inverse_moment, log_eps
 from ..base import VariationalNode
 
 if TYPE_CHECKING:
+    from .phi import Phi
     from .phi_dk import PhiDK
 
 
 class Alpha(VariationalNode):
     """q(alpha^m_{d,k}) = Ga(a, b), per ``(d, k)``.
 
-    Two prior modes, detected at runtime from the ``phi`` neighbour:
-
-    * ``phi is None``: ``alpha^m_{d,k} ~ Ga(a_alpha, b_alpha)`` (CLING-MGP).
-    * ``phi`` (:class:`PhiDK`, 2-D moments): ``alpha^m_{d,k} ~
-      Ga(a_alpha, b_alpha * phi^m_{d,k})`` (main CLING Gamma-Gamma hierarchy).
+    The prior rate is ``b_alpha * phi^m_{d,k}`` in CLING,
+    ``b_alpha * phi^m_d`` in pooled CLING and ``b_alpha`` in CLING-MGP.
     """
 
     def __init__(
@@ -46,11 +44,11 @@ class Alpha(VariationalNode):
         self.vi_a = np.full((self.Dm, self.K), self.a_alpha + 0.5, dtype=float)
         self.vi_b = np.full((self.Dm, self.K), max(self.b_alpha, EPS), dtype=float)
 
-        self._phi: Optional[PhiDK] = None  # set by set_neighbours
+        self._phi: Optional[Phi | PhiDK] = None  # set by set_neighbours
         self._refresh_moments()
 
     # --- wiring -------------------------------------------------------
-    def set_neighbours(self, loadings, delta, phi: Optional[PhiDK] = None) -> None:
+    def set_neighbours(self, loadings, delta, phi: Optional[Phi | PhiDK] = None) -> None:
         self.loadings = loadings
         self.delta = delta
         self._phi = phi
@@ -58,10 +56,9 @@ class Alpha(VariationalNode):
     # --- moments ------------------------------------------------------
     def _refresh_moments(self) -> None:
         self.vi_b = np.maximum(self.vi_b, EPS)
-        vi_a_safe = np.maximum(self.vi_a, MIN_GAMMA_SHAPE)
         self.E_alpha = self.vi_a / self.vi_b
         self.E_log_alpha = digamma(self.vi_a) - log_eps(self.vi_b, EPS)
-        self.E_inv_alpha = self.vi_b / (vi_a_safe - 1.0)
+        self.E_inv_alpha = gamma_inverse_moment(self.vi_a, self.vi_b)
 
     def E_alpha_full(self) -> np.ndarray:
         """Return ``E[alpha]`` with shape ``(D_m, K)``."""
@@ -73,11 +70,18 @@ class Alpha(VariationalNode):
 
     # --- update -------------------------------------------------------
     def _rate_offset(self) -> np.ndarray:
-        """Constant additive term on the rate: ``(D_m, 1)`` when ``phi`` is
-        absent (broadcasts over k), else the ``(D_m, K)`` ``b_alpha * phi``."""
+        """Constant additive term on the rate.
+
+        Returns ``(D_m, 1)`` for shared ``phi`` (1-D moments — broadcasts
+        to ``(D_m, K)`` in the caller) or ``(D_m, K)`` for factor-specific
+        ``phi`` (2-D moments, :class:`PhiDK`).
+        """
         if self._phi is None:
             return np.full((self.Dm, 1), self.b_alpha)
-        return self.b_alpha * self._phi.E_phi
+        E_phi = self._phi.E_phi
+        if E_phi.ndim == 1:
+            return (self.b_alpha * E_phi)[:, None]
+        return self.b_alpha * E_phi
 
     def update(self) -> None:
         E_gamma = self.delta.E_gamma[np.newaxis, :]
@@ -103,6 +107,11 @@ class Alpha(VariationalNode):
         else:
             E_log_phi = self._phi.E_log_phi
             E_phi = self._phi.E_phi
+            # Promote 1-D moments to (D_m, 1) for broadcasting over k.
+            # 2-D moments (PhiDK) are already (D_m, K) and pass through.
+            if E_log_phi.ndim == 1:
+                E_log_phi = E_log_phi[:, np.newaxis]
+                E_phi = E_phi[:, np.newaxis]
             logp = (
                 a0 * (np.log(b0 + EPS) + E_log_phi)
                 + (a0 - 1.0) * E_log_alpha

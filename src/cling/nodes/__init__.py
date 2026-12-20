@@ -10,6 +10,7 @@ from .cling import (
     DeltaGlobal,
     Loadings,
     Observations,
+    Phi,
     PhiDK,
     Tau,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "Loadings",
     "Alpha",
     "AlphaColumn",
+    "Phi",
     "PhiDK",
     "Tau",
     "Delta",

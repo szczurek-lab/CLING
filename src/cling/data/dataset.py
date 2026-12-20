@@ -10,21 +10,48 @@ import numpy as np
 
 
 class CLINGDataQualityWarning(UserWarning):
-    """Soft warning about input-data quality (very high missingness, samples
-    empty in a view, per-group all-NaN features). The fit can still proceed;
-    silence with ``warnings.simplefilter("ignore", CLINGDataQualityWarning)``.
+    """Soft warnings about input-data quality.
+
+    Raised by :class:`MultiviewDataset` for issues that are not strictly
+    invalid (the model can still fit) but that are likely to produce
+    unreliable results: very high missingness in a view, samples that
+    contribute nothing to a particular view, features that are all-NaN
+    within a single group when ``center_groups=True``, and similar.
+
+    Users who deliberately accept these conditions can silence the
+    warning with::
+
+        import warnings
+        from cling.data import CLINGDataQualityWarning
+        warnings.simplefilter("ignore", CLINGDataQualityWarning)
     """
 
 
-# Fraction of missing entries in a single view above which a quality warning is
-# emitted (sparse-but-fittable views stay silent).
+# Fraction of missing entries in a single view above which the dataset
+# emits a quality warning. Chosen so that genuinely sparse-but-fittable
+# views (e.g. ~50% missing single-cell measurements) stay silent, while
+# views that are mostly missing trigger the user to double-check.
 _HIGH_MISSINGNESS_THRESHOLD = 0.8
 
 
 def _validate_views(views: List[np.ndarray]) -> None:
-    """Hard-error checks on the raw view list: non-empty; every view 2-D with a
-    shared sample dimension and >= 1 feature; no ``+/-inf`` (NaN is the missing
-    sentinel and is allowed); and no globally all-NaN feature column.
+    """Hard-error checks on the raw view list.
+
+    The checks are deliberately ordered cheapest-first and grouped so
+    that the first failing one short-circuits with a precise message
+    rather than letting the user discover a downstream NaN much later.
+
+    Raises
+    ------
+    ValueError
+        If the input list is empty; any view is not 2-D; sample counts
+        disagree across views; any view has zero features or zero
+        samples; any view contains non-NaN non-finite entries (``+inf``
+        or ``-inf``); or any feature column is entirely NaN globally
+        (which would make ``nanmean`` produce NaN and silently
+        propagate through the centred data and the whole inference
+        loop). Per-group all-NaN features are handled separately by
+        :func:`_center_view_per_group` with a warn-and-fallback policy.
     """
     if not views:
         raise ValueError("At least one view is required.")
@@ -48,6 +75,10 @@ def _validate_views(views: List[np.ndarray]) -> None:
                 f"View {i} has zero features; each view must have D_m >= 1."
             )
 
+        # Reject +inf / -inf. NaN is the supported "missing" sentinel
+        # and is allowed; inf is never allowed because it propagates
+        # through every arithmetic op, including the SVD initialiser
+        # and the residual / ELBO computations.
         non_nan = ~np.isnan(v)
         finite_or_nan = np.isfinite(v) | ~non_nan
         if not np.all(finite_or_nan):
@@ -58,6 +89,12 @@ def _validate_views(views: List[np.ndarray]) -> None:
                 f"missing entries) or with finite numbers before fitting."
             )
 
+        # Every feature column needs at least one observed value
+        # globally; otherwise nanmean -> NaN, centred view is NaN, and
+        # the inference loop silently propagates NaN everywhere. Note
+        # that per-group all-NaN is allowed (sparse multi-omics
+        # datasets routinely have entire-group gaps for some features)
+        # and is handled by the centering step with a fallback.
         col_finite_count = np.sum(np.isfinite(v), axis=0)
         empty_cols = np.where(col_finite_count == 0)[0]
         if empty_cols.size > 0:
@@ -77,7 +114,13 @@ def _validate_views(views: List[np.ndarray]) -> None:
 def _emit_quality_warnings(
     views: List[np.ndarray], view_names: Sequence[str]
 ) -> None:
-    """Soft warnings about input quality that do not break the fit."""
+    """Soft warnings about input quality.
+
+    Issues at this level do not break the fit but are likely to lead
+    to disappointing results, so we surface them once at construction
+    time rather than letting the user discover them by squinting at
+    the converged ELBO.
+    """
     for v, name in zip(views, view_names):
         total = int(v.size)
         if total == 0:
@@ -93,6 +136,10 @@ def _emit_quality_warnings(
                 stacklevel=3,
             )
 
+        # Samples that contribute nothing to *this* view. They are not
+        # strictly invalid (the model still updates their Z from the
+        # other views' likelihoods plus the prior), but they often
+        # indicate a data-prep mistake.
         sample_finite_count = np.sum(np.isfinite(v), axis=1)
         empty_samples = np.where(sample_finite_count == 0)[0]
         if empty_samples.size > 0:
@@ -116,8 +163,34 @@ def _process_groups(
     groups: Optional[Sequence],
     N: int,
 ) -> Tuple[int, np.ndarray, Tuple[str, ...], np.ndarray, List[np.ndarray]]:
-    """Resolve ``groups`` to ``(G, group_ix, group_names, N_per_group,
-    group_member_indices)``. ``groups=None`` gives the single-group case."""
+    """Resolve the user-supplied ``groups`` argument to internal arrays.
+
+    Parameters
+    ----------
+    groups:
+        ``None`` for the no-groups case; otherwise a 1-D sequence of
+        length ``N`` carrying group labels (any hashable type — strings
+        or ints typical). Coerced via ``np.unique(return_inverse=True)``
+        to a canonical integer index.
+    N:
+        Number of samples (= ``views[0].shape[0]``).
+
+    Returns
+    -------
+    G:
+        Number of distinct groups; ``1`` if ``groups is None``.
+    group_ix:
+        ``(N,)`` int64 array mapping each sample to ``[0, G)``.
+    group_names:
+        Tuple of length ``G`` with the original labels (stringified) in
+        the canonical order assigned by ``group_ix``.
+    N_per_group:
+        ``(G,)`` int64 array of per-group sample counts.
+    group_member_indices:
+        Length-``G`` list of int64 arrays; entry ``g`` holds the sample
+        indices belonging to group ``g``. Useful for per-group scatter
+        reductions in the centering and (later) τ updates.
+    """
     if groups is None:
         return (
             1,
@@ -151,10 +224,33 @@ def _center_view_per_group(
     group_member_indices: List[np.ndarray],
     view_name: str,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """NaN-aware per-group per-feature centering for one view. All-NaN
-    ``(group, feature)`` cells are filled with the across-group mean (with a
-    quality warning); the all-NaN entries themselves stay NaN so the mask drops
-    them from the likelihood. Returns ``(centered, feature_means (G, D_m))``.
+    """NaN-aware per-group per-feature centering for one view.
+
+    For each ``(group, feature)`` cell computes ``np.nanmean`` over the
+    samples in that group. If a cell is all-NaN (i.e. the feature is
+    entirely missing within that group), the missing mean is filled by
+    the across-group mean of the per-group means — i.e. the mean over
+    the groups where the feature *is* observed. A
+    :class:`CLINGDataQualityWarning` is emitted whenever the fallback
+    is used.
+
+    The all-NaN sample-feature entries themselves stay NaN in the
+    centered output — subtracting any finite mean from NaN is NaN — so
+    the downstream mask drops them from the likelihood. The fallback
+    value therefore only affects predicted reconstruction in those
+    cells, not the fit.
+
+    Global all-NaN features are not handled here; :func:`_validate_views`
+    rejects them up front. A defensive ``ValueError`` is raised below
+    if one slips through.
+
+    Returns
+    -------
+    centered:
+        ``(N, D_m)`` view of ``v - feature_means[g(n)]`` per sample.
+    feature_means:
+        ``(G, D_m)`` matrix of the per-group means actually subtracted,
+        with the sparse-group fallback already applied.
     """
     Dm = v.shape[1]
     feature_means_gd = np.empty((G, Dm), dtype=float)
@@ -180,6 +276,9 @@ def _center_view_per_group(
         with np.errstate(invalid="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             global_mu = np.nanmean(feature_means_gd, axis=0)  # (D_m,)
+        # Defensive: _validate_views should have rejected global all-NaN
+        # features already, but check here in case the validation path
+        # is ever bypassed.
         if np.any(np.isnan(global_mu)):
             raise ValueError(
                 f"View {view_name!r}: at least one feature is all-NaN "
@@ -203,36 +302,98 @@ class MultiviewDataset:
     Parameters
     ----------
     views:
-        List of ``M`` arrays of shape ``(N, D_m)``. ``NaN`` entries are treated
-        as missing (operated on directly under a mask; no imputation required).
+        List of ``M`` arrays of shape ``(N, D_m)``. ``NaN`` entries are
+        treated as missing.
     view_names:
-        Optional names; defaults to ``["view_0", ...]``.
+        Optional human-readable names; defaults to ``["view_0", ...]``.
     center:
-        Subtract a per-feature mean from each view (default ``True``). This is
-        CLING's required preprocessing.
+        Subtract a per-feature mean from each view. Default ``True``,
+        matching mofapy2 / mofa-clustering. With ``center_groups=True``
+        and ``G > 1`` the mean is computed per-group (MOFA+-aligned);
+        otherwise it is global per feature (today's behaviour).
     scale_views:
-        After centering, divide each view by its overall RMS (default
-        ``False``). Always global.
+        After centering, divide each view by its overall RMS so every
+        view contributes equal total variance. Default ``False``
+        (mofapy2 default). Always global, not per-group.
     groups:
-        Optional length-``N`` sequence of group labels for the grouped
-        extension. ``None`` (default) is the single-group case and reproduces
-        the plain multi-view model exactly.
+        Optional 1-D sequence of length ``N`` of group labels (any
+        hashable type — strings or ints typical). ``None`` (default)
+        means "all samples in one group", which is the no-groups case
+        and produces output bit-identical to the previous implementation.
+        Labels are coerced to a canonical integer index via
+        ``np.unique(return_inverse=True)``.
     center_groups:
-        With ``G > 1``, subtract the per-group per-feature mean (default
-        ``True``); a no-op at ``G = 1``.
+        When ``True`` (default, MOFA+-aligned) and ``groups`` is
+        provided with more than one group, centering subtracts the
+        per-group per-feature mean instead of the global one. With
+        ``G == 1`` (whether ``groups=None`` or a single-label
+        argument) the flag has no effect — the single per-group mean
+        is the global mean.
 
     Attributes set in ``__post_init__``
     -----------------------------------
     centered_views:
-        Per-view arrays after centering (and optional scaling); what the model
-        fits against.
+        Per-view arrays after centering (and, optionally, scaling).
+        These are the values the model actually fits against.
     feature_means:
-        Per-view mean subtracted, ``(D_m,)`` (global) or ``(G, D_m)``
-        (per-group), or ``None`` when ``center=False``.
+        Per-view, the column-wise mean that was subtracted, or ``None``
+        if ``center=False``.
+
+        Shape contract:
+
+        * ``(D_m,)`` when ``G == 1`` or ``center_groups=False`` (global
+          centering — today's behaviour).
+        * ``(G, D_m)`` when ``G > 1`` and ``center_groups=True``
+          (per-group centering — new behaviour for grouped data).
+
+        This variable-shape contract preserves bit-identical output
+        for the no-groups path (``groups=None``) and lets the model
+        layer adopt the ``(G, D_m)`` form incrementally in a follow-up
+        step. Consumers that need a uniform shape can use
+        ``feature_means_per_group()``.
     view_scales:
-        Per-view divisor when ``scale_views=True``, else ``None``.
-    G, group_ix, group_names, N_per_group, group_member_indices:
-        Group bookkeeping (single group when ``groups=None``).
+        Per-view scalar divisor applied when ``scale_views=True``, or
+        ``None`` otherwise.
+    G:
+        Number of distinct groups. ``1`` when ``groups=None``.
+    group_ix:
+        ``(N,)`` int64 array mapping each sample to ``[0, G)`` in the
+        order assigned by ``group_names``.
+    group_names:
+        Tuple of length ``G`` with the original group labels
+        (stringified) in canonical order.
+    N_per_group:
+        ``(G,)`` int64 array of per-group sample counts.
+    group_member_indices:
+        Length-``G`` list of int64 arrays; entry ``g`` holds the
+        sample indices belonging to group ``g``.
+
+    Raises
+    ------
+    ValueError
+        On hard validation failures (see :func:`_validate_views`),
+        ``view_names`` length mismatch, or ``groups`` not being a 1-D
+        sequence of length ``N``.
+
+    Warns
+    -----
+    CLINGDataQualityWarning
+        On high per-view missingness, samples entirely missing within
+        a view, and (with ``center_groups=True`` and ``G > 1``)
+        features that are all-NaN within some group.
+
+    Notes
+    -----
+    The new fields (``G``, ``group_ix``, ``group_names``,
+    ``N_per_group``, ``group_member_indices``, ``center_groups``) are
+    populated unconditionally for forward compatibility, but the model
+    builders (``build_model``, ``build_model_mgp``, ``build_model_ard``,
+    ``build_model_phidk``) do not yet consume them. Construct a
+    grouped dataset for diagnostics; passing one to ``cling.build`` /
+    ``cling.fit`` is supported but will currently behave as if
+    ``groups`` were ``None`` from the model's perspective. Full
+    group-aware inference is wired up in a follow-up PR (see
+    ``docs/grouped_design.md``).
     """
 
     views: List[np.ndarray]
@@ -271,6 +432,10 @@ class MultiviewDataset:
 
         _emit_quality_warnings(self.views, self.view_names)
 
+        # Resolve groups. The no-groups case returns G=1 and a single
+        # all-zero group_ix, so the per-group branch below is never
+        # taken and the rest of the pipeline matches the previous
+        # implementation byte-for-byte.
         (
             self.G,
             self.group_ix,
@@ -285,6 +450,8 @@ class MultiviewDataset:
         for m, v in enumerate(self.views):
             if self.center:
                 if self.G > 1 and self.center_groups:
+                    # Per-group per-feature centering, with sparse-
+                    # group fallback handled inside the helper.
                     v_proc, mu = _center_view_per_group(
                         v,
                         self.G,
@@ -293,6 +460,8 @@ class MultiviewDataset:
                     )
                     self.feature_means.append(mu)  # (G, D_m)
                 else:
+                    # Global per-feature centering — preserved
+                    # byte-for-byte from the previous implementation.
                     mu = np.nanmean(v, axis=0)
                     v_proc = v - mu
                     self.feature_means.append(mu)  # (D_m,)
@@ -300,6 +469,10 @@ class MultiviewDataset:
                 v_proc = v.copy()
                 self.feature_means.append(None)
 
+            # Per-view scaling stays global. Per-group scaling is not
+            # part of this design — it would interact awkwardly with
+            # per-group centering and is rarely needed for the kind of
+            # comparable-magnitude multi-omics data CLING targets.
             if self.scale_views:
                 sq_mean = float(np.nanmean(v_proc ** 2))
                 if sq_mean > 0.0 and np.isfinite(sq_mean):
@@ -327,13 +500,25 @@ class MultiviewDataset:
         return [v.shape[1] for v in self.views]
 
     def feature_means_per_group(self, m: int) -> Optional[np.ndarray]:
-        """Return ``feature_means[m]`` normalised to shape ``(G, D_m)`` (the
-        global mean broadcast across groups when centering was global), or
-        ``None`` if ``center=False``."""
+        """Return ``feature_means[m]`` normalised to shape ``(G, D_m)``.
+
+        Convenience accessor for consumers that want a uniform shape
+        regardless of whether per-group centering was active. Returns
+        ``None`` if ``center=False`` (no centering performed).
+
+        With the variable-shape contract of :attr:`feature_means`
+        (``(D_m,)`` in the global-centering case, ``(G, D_m)`` in the
+        per-group case), broadcasting the global mean across groups
+        produces a uniform ``(G, D_m)`` matrix where every row equals
+        the global mean. This is the right value for downstream code
+        that wants ``feature_means[g(n)]`` per sample — for the
+        no-groups case all samples are in group 0 and see the same row.
+        """
         mu = self.feature_means[m]
         if mu is None:
             return None
         if mu.ndim == 1:
+            # Global (D_m,) → broadcast to (G, D_m).
             return np.broadcast_to(mu[None, :], (self.G, mu.shape[0])).copy()
         return mu
 

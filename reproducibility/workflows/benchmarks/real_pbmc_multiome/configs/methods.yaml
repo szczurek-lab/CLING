@@ -1,0 +1,29 @@
+# CLING and the native embeddings are configured in studies/pbmc/table_c9/fit.py.
+posthoc_prune_threshold: 0.01
+methods:
+  mofa:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      dropR2: null
+      startDrop: 1
+      freqDrop: 1
+      convergence_mode: slow
+      iter: 4000
+      ard_weights: true
+      spikeslab_weights: true
+      ard_factors: false
+      spikeslab_factors: false
+  muvi:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      prior_masks: null
+      normalize: true
+      device: cpu
+      prune_threshold: null
+  pca:
+    K_max: 30
+    selection: posthoc_r2
+    hparams:
+      prune_threshold: null

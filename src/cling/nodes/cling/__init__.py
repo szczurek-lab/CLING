@@ -8,6 +8,7 @@ from .delta import Delta
 from .delta_global import DeltaGlobal
 from .loadings import Loadings
 from .observations import Observations
+from .phi import Phi
 from .phi_dk import PhiDK
 from .tau import Tau
 
@@ -16,6 +17,7 @@ __all__ = [
     "Loadings",
     "Alpha",
     "AlphaColumn",
+    "Phi",
     "PhiDK",
     "Tau",
     "Delta",

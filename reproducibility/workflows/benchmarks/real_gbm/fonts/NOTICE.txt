@@ -1,0 +1,3 @@
+Roboto Regular, Medium and Bold (version 2.000980), used for Figure 3.
+Font data copyright Google 2014.
+The three unmodified TrueType files are licensed under the Apache License, Version 2.0 (see LICENSE.txt).

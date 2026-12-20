@@ -1,0 +1,9 @@
+# Reference builds use Python 3.12 and the PyPI wheels (including bundled FreeType).
+numpy==1.26.4
+scipy==1.15.3
+pandas==2.2.3
+matplotlib==3.10.8
+pyarrow==21.0.0
+scikit-learn==1.6.1
+pypdf==6.5.0
+pymupdf==1.26.7

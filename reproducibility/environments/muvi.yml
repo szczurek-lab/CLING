@@ -1,0 +1,22 @@
+name: cling-muvi
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.13
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - scipy==1.17.1
+      - pandas==2.3.3
+      - scikit-learn==1.8.0
+      - threadpoolctl==3.6.0
+      - anndata==0.12.16
+      - torch==2.10.0
+      - pyro-ppl==1.9.1
+      - muvi==0.2.2
+      - pyarrow
+      - pyyaml
+      - tqdm
+      - matplotlib
+      - pytest
+      - -e ../..

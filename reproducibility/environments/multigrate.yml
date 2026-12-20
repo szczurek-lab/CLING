@@ -1,0 +1,28 @@
+name: cling-multigrate
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.13
+  - git
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - scipy==1.18.0
+      - pandas==3.0.3
+      - scikit-learn==1.9.0
+      - threadpoolctl==3.6.0
+      - anndata==0.13.2
+      - torch==2.13.0
+      - pyro-ppl==1.9.1
+      - scvi-tools==1.5.0.post1
+      - multigrate @ git+https://github.com/theislab/multigrate.git@3cc7f791637d4f0784a2198b3464bb56a41be98f
+      - scanpy
+      - mudata
+      - scib-metrics==0.5.9
+      - umap-learn==0.5.12
+      - pyyaml>=6.0
+      - h5py>=3.9
+      - tables>=3.8
+      - matplotlib>=3.7
+      - pytest>=7.4
+      - pymupdf>=1.23
