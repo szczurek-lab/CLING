@@ -56,6 +56,6 @@ For standard fits, `model.training.stop_reason` reports `"early_exit"` when the 
 - Use the [verification guide](reproducibility/README.md) to reproduce results from the bundled inputs without refitting the models. Some glioblastoma (GBM) figures also require a saved model fit and patient annotations.
 - Follow the [benchmark workflows](reproducibility/workflows/README.md#studies) to rerun simulations or fit the models from source data.
 
-## Licence and citation
+## Licence
 
-The code is distributed under the [MIT licence](LICENSE). The bundled Roboto fonts have a [separate licence](reproducibility/workflows/benchmarks/real_gbm/fonts/LICENSE.txt). See [CITATION.cff](CITATION.cff) for attribution.
+CLING is distributed under the [MIT licence](LICENSE).
