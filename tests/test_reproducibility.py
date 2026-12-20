@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.sparse import linalg
 
 import cling
+from cling.utils.init import pca_initialization
 
 
 def _make_views(seed: int = 0):
@@ -41,3 +43,22 @@ def test_fit_is_deterministic_under_seed(variant: str) -> None:
         assert np.allclose(Wa, Wb)
     assert abs(a.training.final_elbo - b.training.final_elbo) < 1e-9
     assert a.training.n_iterations == b.training.n_iterations
+
+
+@pytest.mark.parametrize("legacy_api", [False, True])
+def test_arpack_initialization_matches_truncated_svd(monkeypatch, legacy_api):
+    x = np.random.default_rng(42).standard_normal((30, 12))
+    if legacy_api:
+        svds = linalg.svds
+
+        def legacy_svds(a, k, *, random_state):
+            assert random_state == 7
+            start = np.random.default_rng(random_state).standard_normal(min(a.shape))
+            return svds(a, k=k, v0=start)
+
+        monkeypatch.setattr(linalg, "svds", legacy_svds)
+
+    z, weights = pca_initialization([x], K=3, seed=7, solver="arpack")
+    u, s, vt = np.linalg.svd(x - x.mean(axis=0), full_matrices=False)
+    expected = (u[:, :3] * s[:3]) @ vt[:3]
+    np.testing.assert_allclose(z @ weights[0].T, expected, rtol=1e-10, atol=1e-10)

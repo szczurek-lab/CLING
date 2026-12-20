@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from inspect import signature
 from typing import List, Optional
 
 import numpy as np
-import scipy
 
 # Default RNG seed for the truncated-SVD solvers in ``pca_initialization``,
 # used only when the caller passes ``seed=None`` (the ``ModelOptions.seed``
@@ -30,25 +30,6 @@ import scipy
 #     vector; the iteration then converges to the *true* top-K singular
 #     subspace regardless, so this path is effectively seed-INVARIANT.
 _SVDS_RANDOM_STATE = 0
-
-
-def _scipy_version_at_least(major: int, minor: int) -> bool:
-    """Return True iff ``scipy.__version__`` is at least ``major.minor``."""
-    parts = scipy.__version__.split(".")
-    try:
-        sci_major = int(parts[0])
-        sci_minor = int(parts[1])
-    except (IndexError, ValueError):
-        # Unknown / non-standard version string: behave like the modern API.
-        return True
-    return (sci_major, sci_minor) >= (major, minor)
-
-
-# SciPy 1.14 renamed ``random_state`` to ``rng`` on every random-using API
-# in ``scipy.sparse.linalg``. We pass ``rng=`` when available and fall back to
-# ``random_state=`` only on the legacy API. (Used only by the ``arpack``
-# solver path below.)
-_SVDS_RNG_KW = "rng" if _scipy_version_at_least(1, 14) else "random_state"
 
 
 def _randomized_svd(
@@ -145,9 +126,7 @@ def pca_initialization(
     -----
     All routines return singular values descending (the ``arpack`` path is
     re-sorted). Singular-vector signs are arbitrary and harmless (the model is
-    sign-invariant). The ``rng``/``random_state`` keyword for ``svds`` switched
-    names in SciPy 1.14; we dispatch on the installed version via
-    :data:`_SVDS_RNG_KW`.
+    sign-invariant).
     """
     if K <= 0:
         raise ValueError(f"K must be positive, got {K}.")
@@ -180,9 +159,8 @@ def pca_initialization(
         else:  # solver == "arpack"
             from scipy.sparse.linalg import svds
 
-            U_k, S_k, Vt_k = svds(
-                Y_concat, k=K_eff, **{_SVDS_RNG_KW: svd_seed}
-            )
+            seed_key = "rng" if "rng" in signature(svds).parameters else "random_state"
+            U_k, S_k, Vt_k = svds(Y_concat, k=K_eff, **{seed_key: svd_seed})
             order = np.argsort(-S_k)
             U_k = U_k[:, order]
             S_k = S_k[order]

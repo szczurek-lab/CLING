@@ -13,9 +13,11 @@ Install the current version with Python 3.9 or later and Git.
 python -m pip install "git+https://github.com/szczurek-lab/CLING.git"
 ```
 
-From a local checkout, run `python -m pip install .` or `python -m pip install ".[tutorial]"` for the [tutorial](tutorial/CLING_tutorial.ipynb).
+From a local checkout, run `python -m pip install .` or `python -m pip install ".[tutorial]"` to include the notebook dependencies.
 
 ## Fit a model
+
+The [step-by-step tutorial](tutorial/CLING_tutorial.ipynb) shows how to handle missing values, check convergence, extract factors and loadings, and save and reload a fit.
 
 Supply one samples-by-features matrix per view. Align the sample order across views and use `NaN` for missing values.
 
@@ -47,10 +49,13 @@ print(model.training.stop_reason, scores.shape)
 | `convergence_mode="auto"`, `max_iter=None` | Check [stability](reproducibility/workflows/studies/pbmc/solver/README.md#stopping) every 250 sweeps, up to 48,000 sweeps. |
 | `active_factor_mask(epsilon=0.01)` | Select factors explaining at least 1% of the variance in any view. |
 
-Version 1.1.0 introduces stability checks for standard single-group fits. Use `model.training.history_iterations` to locate the recorded ELBO values and `model.training.stop_reason` to distinguish convergence from reaching the limit. The stopping rule and the prior at exactly 1,000 samples changed since 1.0.1, so results can differ. See [fit](src/cling/api.py) for other configurations.
+For standard fits, `model.training.stop_reason` reports `"early_exit"` when the fit stabilises early and `"cap"` when it reaches the sweep limit without meeting the stability criteria. To track the evidence lower bound (ELBO), plot `model.training.elbo_history` against `model.training.history_iterations` (sweep numbers). See [fit](src/cling/api.py) for more options.
 
 ## Reproduce the study
 
-The [verification guide](reproducibility/README.md) covers 45 results using bundled inputs and three figures requiring the saved GBM fit and annotations. The [benchmark workflows](reproducibility/workflows/README.md#studies) link to the datasets, preprocessing and independent fits.
+- Use the [verification guide](reproducibility/README.md) to reproduce results from the bundled inputs without refitting the models. Some glioblastoma (GBM) figures also require a saved model fit and patient annotations.
+- Follow the [benchmark workflows](reproducibility/workflows/README.md#studies) to rerun simulations or fit the models from source data.
+
+## Licence and citation
 
 The code is distributed under the [MIT licence](LICENSE). The bundled Roboto fonts have a [separate licence](reproducibility/workflows/benchmarks/real_gbm/fonts/LICENSE.txt). See [CITATION.cff](CITATION.cff) for attribution.
